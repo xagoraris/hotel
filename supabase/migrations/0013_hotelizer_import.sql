@@ -95,7 +95,7 @@ begin
       v_total := greatest(0, coalesce((x->>'total')::numeric, 0));
 
       if v_ex.id is null then
-        insert into public.guests (first_name, last_name) values (v_first, v_last) returning id into v_guest;
+        insert into public.guests (first_name, last_name, email) values (v_first, v_last, nullif(lower(trim(x->>'email')), '')) returning id into v_guest;
         begin
           insert into public.reservations (guest_id, room_type_id, room_id, check_in, check_out, adults, children, status, source,
                                            total_price, channel, external_id, ota_code, notes,
@@ -111,8 +111,8 @@ begin
         end;
         n := jsonb_set(n, '{inserted}', to_jsonb((n->>'inserted')::int + 1));
       else
-        update public.guests set first_name = v_first, last_name = v_last
-        where id = v_ex.guest_id and (first_name, last_name) is distinct from (v_first, v_last);
+        update public.guests set first_name = v_first, last_name = v_last, email = coalesce(nullif(lower(trim(x->>'email')), ''), email)
+        where id = v_ex.guest_id and (first_name, last_name, email) is distinct from (v_first, v_last, coalesce(nullif(lower(trim(x->>'email')), ''), email));
         begin
           update public.reservations set
             room_type_id = v_type, room_id = v_room, check_in = v_ci, check_out = v_co,

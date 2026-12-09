@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Hotel Room</title>
+<style>html,body{margin:0;height:100%;background:#16324F;color:#fff;font:28px sans-serif;display:flex;align-items:center;justify-content:center}</style>
+</head><body><div id="m">…</div>
+<script>
+// Ανοίγει την οθόνη δωματίου. Αν δεν υπάρχει ακόμα internet (π.χ. μόλις άνοιξε η τηλεόραση), ξαναδοκιμάζει.
+var URL_TV = "https://hotel-azure-nu.vercel.app/tv.html";
+try { tizen.tvinputdevice.registerKeyBatch(["0","1","2","3","4","5","6","7","8","9","ColorF0Red","ColorF1Green","ColorF2Yellow","ColorF3Blue"]); } catch (e) {}
+function go() {
+  if (navigator.onLine === false) { document.getElementById("m").textContent = "Σύνδεση στο δίκτυο…"; return setTimeout(go, 3000); }
+  location.replace(URL_TV);
+}
+go();
+</script></body></html>

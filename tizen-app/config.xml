@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://hotel-azure-nu.vercel.app/tvapp" version="1.0.0" viewmodes="maximized">
+  <tizen:application id="SplndrRoom.HotelRoom" package="SplndrRoom" required_version="2.3"/>
+  <name>Hotel Room</name>
+  <icon src="icon.png"/>
+  <content src="index.html"/>
+  <access origin="*" subdomains="true"/>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:profile name="tv-samsung"/>
+  <!-- Χωρίς κέρσορα: τα βελάκια μετακινούν την επιλογή. -->
+  <tizen:setting pointing-device-support="disable" screen-orientation="landscape" context-menu="disable"
+                 background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+  <tizen:metadata key="http://samsung.com/tv/metadata/floating.navigation" value="false"/>
+  <tizen:allow-navigation>hotel-azure-nu.vercel.app *.supabase.co</tizen:allow-navigation>
+</widget>

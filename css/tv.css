@@ -63,3 +63,13 @@ body.tv .tv-pad-f:focus { outline: .22rem solid #E8B04B; outline-offset: .15rem;
 body.tv .tb-home { grid-template-columns: repeat(3, 1fr); }
 body.tv .tb-home .tb-tile { min-height: 9rem; }
 body.tv.photo .tb-welcome h1 { font-size: 2.6rem; }
+
+body.tv .tb-split { grid-template-columns: 34% 1fr; min-height: 80vh; }
+body.tv .tb-li { padding: .9rem 1.2rem; }
+body.tv .tb-li:focus { outline: .22rem solid #E8B04B; outline-offset: .15rem; }
+body.tv .tb-pic { aspect-ratio: auto; height: 74vh; }
+body.tv .tb-list { gap: .45rem; }
+body.tv .tb-li { padding: .5rem 1rem; }
+body.tv .tb-li .ic { font-size: 1.5rem; }
+body.tv .tb-split-h { font-size: 2rem; margin-top: 0; }
+body.tv .tb-split-p { font-size: .85rem; margin-bottom: .4rem; }

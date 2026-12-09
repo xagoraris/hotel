@@ -2369,3 +2369,8 @@ select * from (values
 ) v(kind, slug, name_el, name_en, description_el, description_en, price_unit, max_persons, sort)
 where not exists (select 1 from public.services s where s.slug = v.slug);
 -- tablet_home: η λίστα υπηρεσιών επιστρέφει και το slug (select id, kind, slug, name_el, ...).
+-- Λογαριασμός πελάτη: υπόλοιπο από το Hotelizer (hz_balance, paid) + χρεώσεις δωματίου της εφαρμογής.
+alter table public.reservations add column if not exists hz_balance numeric(10,2);
+-- tablet_home: νέο κλειδί 'billing' = { stay, paid, extras, balance, from_pms, hz_balance_known, charges[] } για την τρέχουσα διαμονή.
+-- admin_import_hotelizer: αν η γραμμή έχει paid / balance, ενημερώνει reservations.paid και reservations.hz_balance.
+-- (Εφαρμόστηκαν στη βάση με επεξεργασία των υπαρχόντων σωμάτων συναρτήσεων.)

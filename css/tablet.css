@@ -175,3 +175,35 @@ body.photo .tb-card h2, body.photo .tb-card b, body.photo .tb-card dd { color: #
 .tb-info { margin-top: 1rem; }
 .tb-info h2 { margin: 0 0 .4rem; }
 .tb-info .tb-body { white-space: pre-line; }
+
+/* ---------- Λίστα αριστερά, εικόνα δεξιά ---------- */
+.tb-split { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 1.6rem; align-items: start; min-height: calc(100vh - 120px); }
+.tb-list { display: flex; flex-direction: column; gap: .6rem; }
+.tb-split-h { font-size: 2rem; margin: .4rem 0 .2rem; }
+.tb-split-p { margin: 0 0 .8rem; opacity: .9; }
+.tb-li { display: flex; align-items: center; gap: .9rem; width: 100%; text-align: left; font: inherit; cursor: pointer;
+  background: rgba(18,18,18,.6); color: #fff; border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: .8rem 1rem;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: background .15s, transform .15s; }
+.tb-li .ic { font-size: 1.8rem; width: 2.4rem; text-align: center; flex: none; }
+.tb-li .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tb-li .tx b { font-size: 1.1rem; }
+.tb-li .tx small { opacity: .75; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-li .ar { font-size: 1.6rem; opacity: .5; }
+.tb-li.on, .tb-li:hover { background: rgba(255,255,255,.94); color: #1A2433; }
+.tb-li.on .ar { opacity: .9; }
+.tb-pic { position: sticky; top: 90px; border-radius: 20px; overflow: hidden; aspect-ratio: 4 / 3; max-height: calc(100vh - 140px); box-shadow: 0 1rem 2.5rem rgba(0,0,0,.35); background: rgba(0,0,0,.3); }
+.tb-pic .ph { position: absolute; inset: 0; background: center / cover no-repeat; transition: background-image .25s; }
+.tb-pic .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem 1.6rem; color: #fff; background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.7)); display: flex; flex-direction: column; gap: .2rem; }
+.tb-pic .cap b { font-size: 1.5rem; }
+.tb-pic .cap span { opacity: .9; max-width: 46ch; }
+body:not(.photo) .tb-split-h, body:not(.photo) .tb-split-p { color: inherit; }
+body.photo .tb-split-h, body.photo .tb-split-p { color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+@media (max-width: 860px) {
+  .tb-split { grid-template-columns: 1fr; min-height: 0; }
+  .tb-pic { display: none; }
+}
+/* Λογαριασμός */
+.tb-bill { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; margin: 0; }
+.tb-bill dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.tb-due { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; font-size: 1.3rem; }
+.tb-due b { font-size: 1.8rem; }

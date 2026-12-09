@@ -42,7 +42,9 @@
       room: col("room", "room number"), arrival: col("arrival", "check in"), departure: col("departure", "check out"),
       adults: col("adults"), children: col("children"), total: col("total", "grand total"),
       code: col("reservation code", "res id", "reservation id", "code", "res. code"),
-      email: col("email", "e-mail", "guest email", "booker email", "contact email")
+      email: col("email", "e-mail", "guest email", "booker email", "contact email"),
+      paid: col("paid", "paid total", "payments", "πληρωμένο"),
+      balance: col("balance", "υπόλοιπο", "due", "balance due")
     };
     if (C.arrival < 0 || C.departure < 0 || C.guest < 0) throw new Error("Λείπουν στήλες (Guest, Arrival, Departure).");
     function get(r, k) { return C[k] >= 0 ? r[C[k]] : null; }
@@ -66,6 +68,9 @@
         arrival: a, departure: d,
         adults: num(get(r2, "adults")), children: num(get(r2, "children")), total: num(get(r2, "total"))
       });
+      var last = out[out.length - 1];
+      if (C.paid >= 0 && num(get(r2, "paid")) != null) last.paid = num(get(r2, "paid"));
+      if (C.balance >= 0 && num(get(r2, "balance")) != null) last.balance = num(get(r2, "balance"));
     }
     // Σταθερό κλειδί για να ξαναβρίσκουμε την ίδια διαμονή σε επόμενες εισαγωγές.
     var groups = {};

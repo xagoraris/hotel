@@ -170,7 +170,7 @@ function render() {
   $("#room").textContent = t().room(data.room);
   document.title = data.hotel.name || "Welcome";
   $("#back").classList.toggle("hidden", view.name === "home");
-  const views = { home: renderHome, info: renderInfo, group: renderGroup, section: renderSection, category: renderCategory, service: renderService, sent: renderSent, requests: renderRequests,
+  const views = { home: renderHome, billing: renderBilling, info: renderInfo, group: renderGroup, section: renderSection, category: renderCategory, service: renderService, sent: renderSent, requests: renderRequests,
     outlet: renderOutlet, cart: renderCart, ordered: renderOrdered };
   (views[view.name] || renderHome)();
 }
@@ -353,30 +353,75 @@ const tile = (attrs, icon, title, sub, cls) =>
   `<button class="tb-tile feature ${cls || ""}" ${attrs}><span class="ic">${icon}</span><span><b>${esc(title)}</b>${sub ? `<br><small>${esc(sub)}</small>` : ""}</span></button>`;
 const el_ = (el, en) => (lang === "el" ? el : en);
 
+// Εικόνες κατηγοριών (δεξιά στη λίστα), από το site του ξενοδοχείου.
+const IMG = n => "img/brand/" + n + ".jpg";
+const CAT_IMG = { tv: IMG("cat-tv"), dining: IMG("restaurant"), roomservice: IMG("cat-requests"), table: IMG("restaurant"),
+  book: IMG("yacht"), service: IMG("cat-service"), requests: IMG("pool-bar"), billing: IMG("cat-billing"), roots: IMG("cat-santorini"), info: IMG("cat-info") };
+
+// Λίστα αριστερά, μεγάλη εικόνα δεξιά που αλλάζει με την επιλογή (βελάκια, ποντίκι ή αφή).
+function splitView(title, intro, items) {
+  $("#view").innerHTML = `<div class="tb-split">
+    <div class="tb-list">
+      ${title ? `<h1 class="tb-split-h">${title}</h1>` : ""}
+      ${intro ? `<p class="tb-split-p">${esc(intro)}</p>` : ""}
+      ${items.map((it, i) => `<button class="tb-li" data-li="${i}"><span class="ic">${it.icon}</span><span class="tx"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span><span class="ar">›</span></button>`).join("")}
+      ${items.length ? "" : `<div class="tb-note">${esc(t().noGuest)}</div>`}
+    </div>
+    <div class="tb-pic"><div class="ph" id="pic"></div><div class="cap"><b id="picT"></b><span id="picS"></span></div></div>
+  </div>`;
+  const show = i => {
+    const it = items[i]; if (!it) return;
+    const u = safeUrl(it.img) || it.img;
+    $("#pic").style.backgroundImage = u ? `url("${String(u).replace(/"/g, "%22")}")` : "";
+    $("#picT").textContent = it.title; $("#picS").textContent = it.desc || it.sub || "";
+    $$(".tb-li").forEach(b => b.classList.toggle("on", Number(b.dataset.li) === i));
+  };
+  $$(".tb-li").forEach(b => {
+    const i = Number(b.dataset.li);
+    b.onfocus = () => show(i); b.onmouseenter = () => show(i);
+    b.onclick = () => items[i].go();
+  });
+  show(0);
+}
+
 function renderHome() {
   const h = data.hotel, g = data.guest;
   const welcome = lang === "en" ? (h.welcome_en || h.welcome_el) : (h.welcome_el || h.welcome_en);
   const dining = (data.dining || []).length || tableSvc();
   const nReq = g ? data.requests.filter(r => r.status !== "cancelled").length + (data.orders || []).filter(o => o.status !== "cancelled").length : 0;
-  $("#view").innerHTML = `
-  <section class="tb-welcome">
-    <h1>${esc(g ? t().welcomeName(guestName(g)) : t().welcome)}</h1>
-    ${welcome ? `<p>${esc(welcome)}</p>` : ""}
-  </section>
-  <div class="tb-tiles tb-home">
-    ${TV_HOST ? tile("data-watchtv", "📺", el_("Δορυφορική τηλεόραση", "Satellite TV"), el_("Κανάλια", "Channels")) : ""}
-    ${dining ? tile('data-group="dining"', "🍽️", el_("Εστιατόριο", "Restaurant"), el_("Room service ή τραπέζι για φαγητό", "Room service or book for dinner")) : ""}
-    ${groupServices("book").length ? tile('data-group="book"', GROUPS.book.icon, L(GROUPS.book, ""), el_(GROUPS.book.subEl, GROUPS.book.subEn)) : ""}
-    ${groupServices("service").length ? tile('data-group="service"', GROUPS.service.icon, L(GROUPS.service, ""), el_(GROUPS.service.subEl, GROUPS.service.subEn)) : ""}
-    ${g ? tile("data-requests", "📋", t().myRequests, nReq ? String(nReq) : el_("Τα αιτήματα και οι παραγγελίες σας", "Your requests and orders")) : ""}
-    ${tile("data-roots", "🧭", el_("Γνωρίστε τη Σαντορίνη", "Meet Santorini"), el_("Διαδρομές, χάρτης, ιστορίες", "Routes, map, stories"), "roots")}
-    ${tile("data-info", "ℹ️", el_("Πληροφορίες", "Information"), el_("Διαμονή, αναχώρηση, Wi‑Fi, ωράρια", "Your stay, check-out, Wi‑Fi, hours"))}
+  const items = [];
+  if (TV_HOST) items.push({ icon: "📺", title: el_("Δορυφορική τηλεόραση", "Satellite TV"), sub: el_("Κανάλια", "Channels"), img: CAT_IMG.tv, go: () => hostSend("watchTv") });
+  if (dining) items.push({ icon: "🍽️", title: el_("Εστιατόριο", "Restaurant"), sub: el_("Room service ή κράτηση για φαγητό", "Room service or book for dinner"), img: CAT_IMG.dining, go: () => go({ name: "group", g: "dining" }) });
+  if (groupServices("book").length) items.push({ icon: GROUPS.book.icon, title: L(GROUPS.book, ""), sub: el_(GROUPS.book.subEl, GROUPS.book.subEn), img: CAT_IMG.book, go: () => go({ name: "group", g: "book" }) });
+  if (groupServices("service").length) items.push({ icon: GROUPS.service.icon, title: L(GROUPS.service, ""), sub: el_(GROUPS.service.subEl, GROUPS.service.subEn), img: CAT_IMG.service, go: () => go({ name: "group", g: "service" }) });
+  if (g) items.push({ icon: "📋", title: t().myRequests, sub: nReq ? el_(`${nReq} ενεργά`, `${nReq} active`) : el_("Τα αιτήματα και οι παραγγελίες σας", "Your requests and orders"), img: CAT_IMG.requests, go: () => go({ name: "requests" }) });
+  if (g && data.billing) items.push({ icon: "💳", title: el_("Λογαριασμός", "Billing"), sub: el_("Υπόλοιπο και χρεώσεις δωματίου", "Balance and room charges"), img: CAT_IMG.billing, go: () => go({ name: "billing" }) });
+  items.push({ icon: "🧭", title: el_("Γνωρίστε τη Σαντορίνη", "Meet Santorini"), sub: el_("Διαδρομές, χάρτης, ιστορίες", "Routes, map, stories"), img: CAT_IMG.roots,
+    go: () => { location.href = "roots.html?from=" + (TV ? "tv" + (TV_HOST ? "&host=tizen" : "") : "room"); } });
+  items.push({ icon: "ℹ️", title: el_("Πληροφορίες", "Information"), sub: el_("Διαμονή, αναχώρηση, Wi‑Fi, ωράρια", "Your stay, check-out, Wi‑Fi, hours"), img: CAT_IMG.info, go: () => go({ name: "info" }) });
+  splitView(esc(g ? t().welcomeName(guestName(g)) : t().welcome), welcome, items);
+  $(".tb-split").classList.add("home");
+}
+
+// Λογαριασμός: υπόλοιπο διαμονής (από το Hotelizer) και χρεώσεις δωματίου της εφαρμογής.
+function renderBilling() {
+  const b = data.billing; if (!b) return go({ name: "home" });
+  const extras = Number(b.extras || 0), bal = Number(b.balance || 0);
+  $("#view").innerHTML = `<div class="tb-page"><h1>💳 ${el_("Λογαριασμός", "Billing")}</h1>
+    <div class="tb-row">
+      <div class="tb-card"><h2>🏨 ${el_("Διαμονή", "Your stay")}</h2>
+        <dl class="tb-bill"><dt>${el_("Κόστος διαμονής", "Accommodation")}</dt><dd>${eur(b.stay)}</dd>
+        <dt>${el_("Πληρωμένα", "Paid")}</dt><dd>${eur(b.paid)}</dd>
+        <dt><b>${el_("Υπόλοιπο", "Balance")}</b></dt><dd><b>${eur(bal)}</b></dd></dl>
+      </div>
+      <div class="tb-card"><h2>🧾 ${el_("Χρεώσεις δωματίου", "Room charges")}</h2>
+        ${(b.charges || []).length ? `<dl class="tb-bill">${b.charges.map(c => `<dt>${esc(c.description)} <small class="muted">${esc(fmtDate(String(c.at).slice(0, 10)))}</small></dt><dd>${eur(c.amount)}</dd>`).join("")}
+          <dt><b>${el_("Σύνολο", "Total")}</b></dt><dd><b>${eur(extras)}</b></dd></dl>` : `<p class="muted">${el_("Δεν υπάρχουν χρεώσεις.", "No charges yet.")}</p>`}
+      </div>
+    </div>
+    <div class="tb-card tb-due"><span>${el_("Σύνολο προς εξόφληση", "Total due")}</span><b>${eur(bal + extras)}</b></div>
+    <p class="muted small" style="margin-top:.8rem">${el_("Για εξόφληση ή απορίες, απευθυνθείτε στη ρεσεψιόν. Τα ποσά ενημερώνονται από το σύστημα του ξενοδοχείου.", "To settle your bill or for any questions, please contact the reception. Amounts are updated from the hotel system.")}</p>
   </div>`;
-  $$("[data-group]").forEach(b => b.onclick = () => go({ name: "group", g: b.dataset.group }));
-  const inf = $("[data-info]"); if (inf) inf.onclick = () => go({ name: "info" });
-  const rb = $("[data-roots]"); if (rb) rb.onclick = () => { location.href = "roots.html?from=" + (TV ? "tv" + (TV_HOST ? "&host=tizen" : "") : "room"); };
-  const wt = $("[data-watchtv]"); if (wt) wt.onclick = () => hostSend("watchTv");
-  const r = $("[data-requests]"); if (r) r.onclick = () => go({ name: "requests" });
 }
 
 // Όλες οι πληροφορίες μαζί: διαμονή/αναχώρηση, Wi-Fi και οι ενότητες του ξενοδοχείου.
@@ -415,28 +460,24 @@ function renderGroup() {
   const g = view.g;
   if (g === "dining") {
     const outlets = data.dining || [];
-    $("#view").innerHTML = `<div class="tb-page"><h1>🍽️ ${el_("Εστιατόριο", "Restaurant")}</h1>
-      <div class="tb-tiles tb-home">
-        ${outlets.length ? tile('data-rs', "🛎️", "Room service", el_("Διαλέξτε από τον κατάλογο και παραγγείλτε στο δωμάτιο", "Choose from the menu and order to your room")) : ""}
-        ${tableSvc() ? tile('data-table', "🍽️", el_("Κράτηση για φαγητό", "Book for dinner"), el_("Τραπέζι στο εστιατόριο", "A table at the restaurant")) : ""}
-      </div></div>`;
-    const rs = $("[data-rs]"); if (rs) rs.onclick = () => outlets.length === 1 ? go({ name: "outlet", id: outlets[0].id, from: view }) : go({ name: "group", g: "menus" });
-    const tb = $("[data-table]"); if (tb) tb.onclick = () => go({ name: "service", id: tableSvc().id, from: { name: "group", g: "dining" } });
-    return;
+    const items = [];
+    if (outlets.length) items.push({ icon: "🛎️", title: "Room service", sub: el_("Διαλέξτε από τον κατάλογο και παραγγείλτε στο δωμάτιο", "Choose from the menu and order to your room"), img: CAT_IMG.roomservice,
+      go: () => outlets.length === 1 ? go({ name: "outlet", id: outlets[0].id, from: { name: "group", g: "dining" } }) : go({ name: "group", g: "menus" }) });
+    if (tableSvc()) items.push({ icon: "🍽️", title: el_("Κράτηση για φαγητό", "Book for dinner"), sub: el_("Τραπέζι στο εστιατόριο", "A table at the restaurant"), img: tableSvc().image_url || CAT_IMG.table,
+      go: () => go({ name: "service", id: tableSvc().id, from: { name: "group", g: "dining" } }) });
+    return splitView(`🍽️ ${el_("Εστιατόριο", "Restaurant")}`, "", items);
   }
   if (g === "menus") {
     const outlets = (data.dining || []).slice().sort((a, b) => (b.accepts_orders ? 1 : 0) - (a.accepts_orders ? 1 : 0));
-    $("#view").innerHTML = `<div class="tb-page"><h1>🛎️ Room service</h1><p class="muted">${el_("Διαλέξτε κατάλογο", "Choose a menu")}</p>
-      <div class="tb-tiles tb-home">${outlets.map(o => tile(`data-outlet="${o.id}"`, esc(o.icon || "🍽️"), L(o, "name"), L(o, "hours") || (o.accepts_orders ? td().orderNow : td().menu))).join("")}</div></div>`;
-    $$("[data-outlet]").forEach(b => b.onclick = () => go({ name: "outlet", id: Number(b.dataset.outlet), from: { name: "group", g: "menus" } }));
-    return;
+    return splitView("🛎️ Room service", el_("Διαλέξτε κατάλογο", "Choose a menu"), outlets.map(o => ({
+      icon: esc(o.icon || "🍽️"), title: L(o, "name"), sub: L(o, "hours") || (o.accepts_orders ? td().orderNow : td().menu), desc: L(o, "description"),
+      img: CAT_IMG.roomservice, go: () => go({ name: "outlet", id: o.id, from: { name: "group", g: "menus" } }) })));
   }
   const G = GROUPS[g]; if (!G) return go({ name: "home" });
-  const list = groupServices(g).filter(s => g !== "service" || s.slug !== "table");
-  $("#view").innerHTML = `<div class="tb-page"><h1>${G.icon} ${esc(L(G, ""))}</h1>
-    ${data.guest ? "" : `<div class="tb-note">${esc(t().noGuest)}</div>`}
-    ${svcCards(list)}</div>`;
-  bindSvcCards(list, { name: "group", g: g });
+  const list = groupServices(g).filter(s => s.slug !== "table");
+  splitView(`${G.icon} ${esc(L(G, ""))}`, data.guest ? "" : t().noGuest, list.map(s => ({
+    icon: (KINDS[s.kind] || KINDS.other).icon, title: L(s, "name"), sub: priceLabel(s), desc: L(s, "description"),
+    img: s.image_url || CAT_IMG[g], go: () => go({ name: "service", id: s.id, from: { name: "group", g: g } }) })));
 }
 
 function renderSection() {

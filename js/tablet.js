@@ -71,9 +71,9 @@ try {
   token = localStorage.getItem(TOKEN_KEY);
   // Κινητό: άλλο QR (άλλο δωμάτιο/ξενοδοχείο) σημαίνει νέα επιβεβαίωση.
   if (MOBILE && QR && localStorage.getItem(QR_KEY) !== QR) { token = null; localStorage.removeItem(TOKEN_KEY); }
-} catch {}
+} catch (e) {}
 let lang = (() => {
-  try { const v = localStorage.getItem(LANG_KEY); if (v) return v; } catch {}
+  try { const v = localStorage.getItem(LANG_KEY); if (v) return v; } catch (e) {}
   return MOBILE && /^el\b/i.test(navigator.language || "") ? "el" : "en";
 })();
 let data = null;
@@ -84,7 +84,7 @@ const KIND_ORDER = ["transfer", "rental", "yachting", "tour", "spa", "restaurant
 // Στατιστικά χρήσης: μόνο συγκεντρωτικοί μετρητές, χωρίς στοιχεία πελάτη. Σφάλματα αγνοούνται.
 function track(event, ref) {
   if (!token) return;
-  try { sb.rpc("track_event", { p_token: token, p_event: event, p_ref: ref || 0, p_device: TV ? "tv" : MOBILE ? "qr" : "tablet" }).then(() => {}, () => {}); } catch {}
+  try { sb.rpc("track_event", { p_token: token, p_event: event, p_ref: ref || 0, p_device: TV ? "tv" : MOBILE ? "qr" : "tablet" }).then(() => {}, () => {}); } catch (e) {}
 }
 let openDay = null;
 // Χρώματα / λογότυπο του ξενοδοχείου.
@@ -130,7 +130,7 @@ async function load() {
     if (openDay !== D.today()) { openDay = D.today(); track("open"); }
   } catch (e) {
     if ((e.message || "") === "ERR_TABLET") {
-      try { localStorage.removeItem(TOKEN_KEY); } catch {}
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
       token = null;
       return renderPair();
     }
@@ -173,7 +173,7 @@ window.tvBack = goBack;
 $("#back").onclick = goBack;
 $$(".tb-lang button").forEach(b => b.onclick = () => {
   lang = b.dataset.lang;
-  try { localStorage.setItem(LANG_KEY, lang); } catch {}
+  try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
   if (!token) renderPair(); else render();
 });
 
@@ -206,7 +206,7 @@ async function renderLogin() {
         const tk = must(await sb.rpc("guest_login", { p_qr: QR, p_secret: formData(ev.target).secret }));
         if (!tk) return showErr(t().errors.ERR_LOGIN);
         token = tk;
-        try { localStorage.setItem(TOKEN_KEY, token); localStorage.setItem(QR_KEY, QR); } catch {}
+        try { localStorage.setItem(TOKEN_KEY, token); localStorage.setItem(QR_KEY, QR); } catch (e) {}
         view = { name: "home" };
         await load();
       } catch (e) { showErr(errText(e)); }
@@ -233,7 +233,7 @@ function renderPair() {
     await busy($("button", ev.target), async () => {
       try {
         token = must(await sb.rpc("tablet_pair", { p_code: formData(ev.target).code }));
-        try { localStorage.setItem(TOKEN_KEY, token); } catch {}
+        try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
         view = { name: "home" };
         await load();
       } catch (e) {

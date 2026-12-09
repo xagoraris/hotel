@@ -13,7 +13,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
 function esc(v) {
-  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 // Ημερομηνίες ως κείμενο "YYYY-MM-DD" (χωρίς ώρα), με πράξεις σε UTC ώστε να μη μετράει η θερινή ώρα.
@@ -27,7 +27,7 @@ const D = {
   diff(a, b) { return Math.round((D.parse(b) - D.parse(a)) / 86400000); },
   fmt(s, lang = "el", opts = { day: "numeric", month: "short", year: "numeric" }) {
     if (!s) return "";
-    return D.parse(s).toLocaleDateString(lang === "en" ? "en-GB" : "el-GR", { ...opts, timeZone: "UTC" });
+    return D.parse(s).toLocaleDateString(lang === "en" ? "en-GB" : "el-GR", Object.assign({}, opts, { timeZone: "UTC" }));
   },
   dow(s, lang = "el") { return D.parse(s).toLocaleDateString(lang === "en" ? "en-GB" : "el-GR", { weekday: "short", timeZone: "UTC" }); },
   isWeekend(s) { const g = D.parse(s).getUTCDay(); return g === 0 || g === 6; }

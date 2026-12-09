@@ -1608,8 +1608,11 @@ async function viewTablet(main) {
     sb.from("services").select("*").order("sort").order("id"),
     sb.from("tablets").select("*")
   ].map(p => p.then(must)));
+  const screens = await sb.from("room_screens").select("room_id,last_seen").is("revoked_at", null).then(r => r.data || []);
   const s = S.settings;
   const tabletUrl = new URL("tablet.html", location.href).href;
+  let pinSet = false;
+  try { pinSet = must(await sb.rpc("admin_screen_pin_set")); } catch (e) { /* παλιά βάση: χωρίς PIN */ }
   const ago = ts => {
     if (!ts) return "—";
     const min = Math.round((Date.now() - new Date(ts)) / 60000);
@@ -1632,11 +1635,17 @@ async function viewTablet(main) {
     <div class="card">
       <h2>Συσκευές</h2>
       <p class="small muted">Στο tablet άνοιξε <b>${esc(tabletUrl)}</b> (ιδανικά «Προσθήκη στην αρχική οθόνη» για πλήρη οθόνη), πάτα «Κωδικός σύνδεσης» στο δωμάτιο και πληκτρολόγησε τον κωδικό στο tablet μέσα σε 15 λεπτά.</p>
-      <p class="small muted">Για <b>smart TV</b> άνοιξε στον browser της τηλεόρασης <b>${esc(new URL("tv.html", location.href).href)}</b> (πλοήγηση με τα βελάκια και OK του τηλεχειριστηρίου). Η σύνδεση με το δωμάτιο γίνεται με τον ίδιο κωδικό.</p>
+      <p class="small muted">Για <b>smart TV</b> άνοιξε στον browser της τηλεόρασης <b>${esc(new URL("tv.html", location.href).href)}</b> και βάλε <b>αριθμό δωματίου + PIN οθονών</b> (ή τον κωδικό σύνδεσης). Το ίδιο δουλεύει και στα tablet.</p>
+      <form class="row" id="pinf" style="align-items:flex-end;margin-bottom:1rem">
+        <div class="field" style="margin:0"><label>PIN οθονών (4–8 ψηφία, κοινός για όλα τα δωμάτια)</label><input name="pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" placeholder="${pinSet ? "•••• (ορισμένος)" : "δεν έχει οριστεί"}" required></div>
+        <button class="btn sm">Αλλαγή PIN</button>
+      </form>
       ${!S.rooms.length ? `<div class="empty">Δεν υπάρχουν δωμάτια.</div>` : `<div class="table-wrap"><table><thead><tr><th>Δωμάτιο</th><th>Tablet</th><th>Τελευταία επαφή</th><th></th></tr></thead><tbody>
-      ${S.rooms.filter(r => r.active).map(r => { const tb = tablets.find(x => x.room_id === r.id); const paired = tb && tb.paired_at;
-        return `<tr><td><b>${esc(r.number)}</b></td><td>${paired ? `<span class="badge b-clean">Συνδεδεμένο</span>` : `<span class="badge b-gray">Όχι</span>`}</td>
-        <td class="small">${paired ? ago(tb.last_seen) : ""}</td>
+      ${S.rooms.filter(r => r.active).map(r => { const tb = tablets.find(x => x.room_id === r.id && x.paired_at);
+        const sc = screens.filter(x => x.room_id === r.id); const n = (tb ? 1 : 0) + sc.length; const paired = n > 0;
+        const last = [tb && tb.last_seen].concat(sc.map(x => x.last_seen)).filter(Boolean).sort().pop();
+        return `<tr><td><b>${esc(r.number)}</b></td><td>${paired ? `<span class="badge b-clean">${n === 1 ? "1 συσκευή" : n + " συσκευές"}</span>` : `<span class="badge b-gray">Όχι</span>`}</td>
+        <td class="small">${paired ? ago(last) : ""}</td>
         <td class="num"><button class="btn sm" data-qr="${r.id}">QR</button> <button class="btn sm" data-pair="${r.id}">Κωδικός σύνδεσης</button>${paired ? ` <button class="btn sm danger" data-unpair="${r.id}">Αποσύνδεση</button>` : ""}</td></tr>`; }).join("")}
       </tbody></table></div>`}
     </div>
@@ -1673,6 +1682,13 @@ async function viewTablet(main) {
         must(await sb.from("settings").update(nullIfEmpty({ welcome_el: f.welcome_el, welcome_en: f.welcome_en, wifi_name: f.wifi_name, wifi_password: f.wifi_password, cover_image_url: f.cover_image_url })).eq("id", 1));
         toast("Αποθηκεύτηκε."); refresh();
       } catch (e) { fail(e); }
+    });
+  };
+  $("#pinf").onsubmit = ev => {
+    ev.preventDefault();
+    return busy($("button", ev.target), async () => {
+      try { must(await sb.rpc("admin_set_screen_pin", { p_pin: formData(ev.target).pin.trim() })); toast("Ο PIN άλλαξε. Οι οθόνες που είναι ήδη συνδεδεμένες συνεχίζουν κανονικά."); refresh(); }
+      catch (e) { fail(e); }
     });
   };
   $$("[data-pair]", main).forEach(b => b.onclick = () => busy(b, async () => {

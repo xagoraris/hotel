@@ -33,10 +33,11 @@ const TT = {
     home: "Αρχική", status: { new: "Στάλθηκε", confirmed: "Επιβεβαιώθηκε", done: "Ολοκληρώθηκε", cancelled: "Ακυρώθηκε" },
     noGuest: "Οι κρατήσεις υπηρεσιών είναι διαθέσιμες μετά το check-in. Για οτιδήποτε, επικοινωνήστε με τη ρεσεψιόν.",
     confirmCancel: "Ακύρωση αυτού του αιτήματος;", estPrice: "Εκτιμώμενη τιμή",
-    pairTitle: "Σύνδεση tablet", pairText: "Πληκτρολογήστε τον κωδικό σύνδεσης από την εφαρμογή διαχείρισης (Tablet → Συσκευές).", pair: "Σύνδεση",
+    pairTitle: "Σύνδεση οθόνης", pairText: "Αριθμός δωματίου και PIN οθονών (από τη διαχείριση: Tablet → Συσκευές).", pair: "Σύνδεση",
+    roomNo: "Αριθμός δωματίου", pin: "PIN", useCode: "Έχω κωδικό σύνδεσης", useRoom: "Με αριθμό δωματίου", codeText: "Πληκτρολογήστε τον κωδικό σύνδεσης από την εφαρμογή διαχείρισης.",
     loginText: "Για την ασφάλειά σας, επιβεβαιώστε τη διαμονή σας με το επώνυμο της κράτησης (όπως στο διαβατήριο/ταυτότητα) ή τον κωδικό κράτησης.",
     surname: "Επώνυμο ή κωδικός κράτησης", enter: "Είσοδος", noQr: "Σκανάρετε το QR code που βρίσκεται στο δωμάτιό σας.",
-    errors: { ERR_CODE: "Λάθος ή ληγμένος κωδικός.", ERR_LOGIN: "Τα στοιχεία δεν ταιριάζουν με τη διαμονή σε αυτό το δωμάτιο. Δοκιμάστε όπως είναι γραμμένο στην κράτηση ή ρωτήστε τη ρεσεψιόν.",
+    errors: { ERR_CODE: "Λάθος ή ληγμένος κωδικός.", ERR_PIN: "Λάθος αριθμός δωματίου ή PIN.", ERR_NO_PIN: "Δεν έχει οριστεί PIN οθονών. Ορίστε τον στη διαχείριση (Tablet → Συσκευές).", ERR_LOGIN: "Τα στοιχεία δεν ταιριάζουν με τη διαμονή σε αυτό το δωμάτιο. Δοκιμάστε όπως είναι γραμμένο στην κράτηση ή ρωτήστε τη ρεσεψιόν.",
       ERR_LOCKED: "Πολλές προσπάθειες. Δοκιμάστε ξανά σε λίγα λεπτά ή ρωτήστε τη ρεσεψιόν.", ERR_QR: "Μη έγκυρο QR code. Ρωτήστε τη ρεσεψιόν.", ERR_NO_GUEST: "Οι κρατήσεις υπηρεσιών είναι διαθέσιμες μετά το check-in.", ERR_SERVICE: "Η υπηρεσία δεν είναι διαθέσιμη.",
       ERR_PERSONS: "Μη έγκυρος αριθμός ατόμων.", ERR_DATE: "Μη έγκυρη ημερομηνία.", ERR_NOTES: "Τα σχόλια είναι πολύ μεγάλα.", ERR_DETAILS: "Μη έγκυρα στοιχεία.",
       ERR_TOO_MANY: "Έχετε ήδη πολλά αιτήματα σε αναμονή. Επικοινωνήστε με τη ρεσεψιόν.", ERR_CANNOT_CANCEL: "Το αίτημα δεν μπορεί πλέον να ακυρωθεί.",
@@ -55,10 +56,11 @@ const TT = {
     home: "Home", status: { new: "Sent", confirmed: "Confirmed", done: "Completed", cancelled: "Cancelled" },
     noGuest: "Service bookings are available after check-in. For anything you need, please contact the reception.",
     confirmCancel: "Cancel this request?", estPrice: "Estimated price",
-    pairTitle: "Pair tablet", pairText: "Enter the pairing code from the management app (Tablet → Devices).", pair: "Pair",
+    pairTitle: "Connect screen", pairText: "Room number and screen PIN (management app: Tablet → Devices).", pair: "Connect",
+    roomNo: "Room number", pin: "PIN", useCode: "I have a pairing code", useRoom: "Use room number", codeText: "Enter the pairing code from the management app.",
     loginText: "For your security, please confirm your stay with the surname on the booking (as in your passport/ID) or your booking code.",
     surname: "Surname or booking code", enter: "Continue", noQr: "Please scan the QR code in your room.",
-    errors: { ERR_CODE: "Wrong or expired code.", ERR_LOGIN: "These details don't match the current stay in this room. Try it exactly as on the booking or ask the reception.",
+    errors: { ERR_CODE: "Wrong or expired code.", ERR_PIN: "Wrong room number or PIN.", ERR_NO_PIN: "No screen PIN has been set. Set it in the management app (Tablet → Devices).", ERR_LOGIN: "These details don't match the current stay in this room. Try it exactly as on the booking or ask the reception.",
       ERR_LOCKED: "Too many attempts. Please try again in a few minutes or ask the reception.", ERR_QR: "Invalid QR code. Please ask the reception.", ERR_NO_GUEST: "Service bookings are available after check-in.", ERR_SERVICE: "This service is not available.",
       ERR_PERSONS: "Invalid number of guests.", ERR_DATE: "Invalid date.", ERR_NOTES: "Comments are too long.", ERR_DETAILS: "Invalid details.",
       ERR_TOO_MANY: "You already have many pending requests. Please contact the reception.", ERR_CANNOT_CANCEL: "This request can no longer be cancelled.",
@@ -215,24 +217,33 @@ async function renderLogin() {
 }
 
 // ---------------- Σύνδεση συσκευής ----------------
-function renderPair() {
+function renderPair(byCode) {
   if (MOBILE) return renderLogin();
   $("#hotel").textContent = "";
   $("#room").textContent = "";
   $("#back").classList.add("hidden");
   $("#view").innerHTML = `
   <form class="tb-card tb-pair" id="pf">
-    <div style="font-size:3rem">📲</div>
+    <div style="font-size:3rem">📺</div>
     <h2>${t().pairTitle}</h2>
-    <p class="muted">${esc(t().pairText)}</p>
-    <div class="field"><input name="code" maxlength="12" autocomplete="off" autocapitalize="characters" required></div>
+    <p class="muted">${esc(byCode ? t().codeText : t().pairText)}</p>
+    ${byCode
+      ? `<div class="field"><input name="code" maxlength="12" autocomplete="off" autocapitalize="characters" required></div>`
+      : `<div class="field"><label>${t().roomNo}</label><input name="room" maxlength="10" autocomplete="off" inputmode="numeric" required></div>
+         <div class="field"><label>${t().pin}</label><input name="pin" type="password" maxlength="8" autocomplete="off" inputmode="numeric" required></div>`}
     <button class="btn primary" style="width:100%">${t().pair}</button>
+    <button type="button" class="btn" id="pswitch" style="width:100%;margin-top:.6rem">${byCode ? t().useRoom : t().useCode}</button>
   </form>`;
+  $("#pswitch").onclick = () => { renderPair(!byCode); if (window.tvFocusFirst) window.tvFocusFirst(); };
   $("#pf").onsubmit = async ev => {
     ev.preventDefault();
     await busy($("button", ev.target), async () => {
       try {
-        token = must(await sb.rpc("tablet_pair", { p_code: formData(ev.target).code }));
+        const f = formData(ev.target);
+        token = byCode
+          ? must(await sb.rpc("tablet_pair", { p_code: f.code }))
+          : must(await sb.rpc("screen_pair", { p_room: f.room, p_pin: f.pin }));
+        if (!token) throw new Error(byCode ? "ERR_CODE" : "ERR_PIN");
         try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
         view = { name: "home" };
         await load();

@@ -2,7 +2,10 @@
 // Διαδρομές, σημεία, χάρτης (Leaflet + OpenStreetMap), «κοντά μου», πρόταση διαδρομής, αφήγηση (ηχητικό ή ανάγνωση από τη συσκευή).
 
 const LANG_KEY = "hotel_tablet_lang";
-const FROM_ROOM = new URLSearchParams(location.search).get("from") === "room";
+const QS = new URLSearchParams(location.search);
+const FROM_TV = QS.get("from") === "tv";           // από την οθόνη τηλεόρασης: τηλεχειριστήριο, χωρίς κάμερα/GPS
+const FROM_ROOM = QS.get("from") === "room" || FROM_TV;
+if (FROM_TV) { document.documentElement.classList.add("rt-tv"); document.body && document.body.classList.add("rt-tv"); }
 let lang = (() => {
   try { const v = localStorage.getItem(LANG_KEY); if (v) return v; } catch {}
   return /^el\b/i.test(navigator.language || "") ? "el" : "en";
@@ -164,7 +167,7 @@ function renderHome() {
   <section class="rt-hero"><h1>${esc(title)}</h1><p>${esc(t().tagline)}</p></section>
   <p class="rt-intro">${esc(t().intro)}</p>
   <div class="rt-actions">
-    <a class="btn" href="#/map">🗺️ ${t().map}</a><a class="btn" href="#/near">📍 ${t().near}</a><a class="btn" href="#/ar">📷 AR</a><a class="btn primary" href="#/plan">✨ ${t().plan}</a>
+    <a class="btn" href="#/map">🗺️ ${t().map}</a>${FROM_TV ? "" : `<a class="btn" href="#/near">📍 ${t().near}</a><a class="btn" href="#/ar">📷 AR</a>`}<a class="btn primary" href="#/plan">✨ ${t().plan}</a>
   </div>
   <h2 class="rt-h">${t().routes}</h2>
   <div class="rt-cards">${D0.routes.map(routeCard).join("")}</div>
@@ -173,6 +176,7 @@ function renderHome() {
   const tr = $("#toRoom"); if (tr) tr.onclick = ev => { ev.preventDefault(); goRoom(); };
 }
 function goRoom() {
+  if (FROM_TV) { location.href = "tv.html" + (QS.get("host") === "tizen" ? "?host=tizen" : ""); return; }
   const back = document.referrer && /\/(tablet|room)\.html/.test(document.referrer) ? document.referrer : null;
   if (back) location.href = back; else history.back();
 }
@@ -326,6 +330,8 @@ function route() {
   scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
+// Return του τηλεχειριστηρίου (tv.js): πίσω μέσα στον οδηγό, και από την αρχική του πίσω στην οθόνη δωματίου.
+window.tvBack = () => { stopSpeech(); if ((location.hash.replace(/^#/, "") || "/") !== "/") history.back(); else goRoom(); return true; };
 $("#back").onclick = () => { if (history.length > 1) history.back(); else go("/"); };
 $$(".rt-lang button").forEach(b => b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem(LANG_KEY, lang); } catch {} route(); });
 
@@ -350,9 +356,9 @@ function applyBrand(s) {
 })();
 
 // Από το tablet του δωματίου: επιστροφή στην οθόνη δωματίου μετά από 3' αδράνειας (όπως το ίδιο το tablet).
-if (FROM_ROOM && /\/tablet\.html/.test(document.referrer || "")) {
+if (FROM_TV || (FROM_ROOM && /\/tablet\.html/.test(document.referrer || ""))) {
   let idle;
-  const reset = () => { clearTimeout(idle); idle = setTimeout(() => { stopSpeech(); location.href = document.referrer; }, 180000); };
+  const reset = () => { clearTimeout(idle); idle = setTimeout(() => { stopSpeech(); if (FROM_TV) goRoom(); else location.href = document.referrer; }, 180000); };
   ["pointerdown", "keydown", "scroll"].forEach(ev => document.addEventListener(ev, reset, { passive: true }));
   reset();
 }

@@ -89,3 +89,8 @@ body.rt-ar-on { overflow: hidden; }
 .rt-ar-align { display: flex; flex-direction: column; gap: .4rem; align-items: stretch; max-width: 55%; }
 .rt-ar-align select { font: inherit; font-size: .85rem; border-radius: 10px; padding: .45rem; background: rgba(0,0,0,.55); color: #fff; border: 1px solid rgba(255,255,255,.4); }
 .rt-ar-btn { font: inherit; font-size: .95rem; font-weight: 700; border: 0; border-radius: 12px; padding: .6rem .9rem; background: rgba(255,255,255,.92); color: #16324F; cursor: pointer; }
+
+/* Τηλεόραση: μεγαλύτερα γράμματα, ορατή εστίαση τηλεχειριστηρίου. */
+html.rt-tv body.roots { font-size: 22px; cursor: none; }
+html.rt-tv .rt-main { max-width: 1400px; }
+html.rt-tv :focus { outline: 4px solid #E8B04B; outline-offset: 3px; }

@@ -98,6 +98,15 @@ function applyBrand(h) {
   const root = document.body.style;   // το --tb-ink ορίζεται στο body.tablet, οπότε εκεί το αλλάζουμε
   if (h.brand_color) { root.setProperty("--tb-ink", h.brand_color); root.setProperty("--primary", h.brand_color); }
   if (h.accent_color) root.setProperty("--accent", h.accent_color);
+  // Φωτογραφία του ξενοδοχείου σε όλο το φόντο.
+  const cover = safeUrl(h.cover_image_url);
+  let bgEl = $("#tbBg");
+  if (cover) {
+    if (!bgEl) { bgEl = document.createElement("div"); bgEl.id = "tbBg"; document.body.insertBefore(bgEl, document.body.firstChild); }
+    const css = `url("${cover.replace(/"/g, "%22")}")`;
+    if (bgEl.style.backgroundImage !== css) bgEl.style.backgroundImage = css;
+    document.body.classList.add("photo");
+  } else { if (bgEl) bgEl.remove(); document.body.classList.remove("photo"); }
   const title = $(".tb-title");
   let img = $("#tbLogo");
   const url = safeUrl(h.logo_url);
@@ -161,7 +170,7 @@ function render() {
   $("#room").textContent = t().room(data.room);
   document.title = data.hotel.name || "Welcome";
   $("#back").classList.toggle("hidden", view.name === "home");
-  const views = { home: renderHome, section: renderSection, category: renderCategory, service: renderService, sent: renderSent, requests: renderRequests,
+  const views = { home: renderHome, group: renderGroup, section: renderSection, category: renderCategory, service: renderService, sent: renderSent, requests: renderRequests,
     outlet: renderOutlet, cart: renderCart, ordered: renderOrdered };
   (views[view.name] || renderHome)();
 }
@@ -169,8 +178,9 @@ function render() {
 // Πίσω: κουμπί στην μπάρα, ή Return/Back του τηλεχειριστηρίου (tv.js). Επιστρέφει false αν είμαστε ήδη στην αρχική.
 function goBack() {
   if (!token || !data || view.name === "home") return false;
-  if (view.name === "service") go(view.from || { name: "home" }, true);
-  else if (view.name === "cart") go({ name: "outlet", id: view.outlet }, true);
+  if (view.name === "service" || view.name === "outlet") go(view.from || { name: "home" }, true);
+  else if (view.name === "group" && view.g === "menus") go({ name: "group", g: "dining" }, true);
+  else if (view.name === "cart") go({ name: "outlet", id: view.outlet, from: (data.dining || []).length > 1 ? { name: "group", g: "menus" } : { name: "group", g: "dining" } }, true);
   else go({ name: "home" }, true);
   return true;
 }
@@ -330,46 +340,96 @@ function guestName(g) {
   }
   return g.first_name;
 }
+// Ομάδες της αρχικής: ποιες υπηρεσίες μπαίνουν σε κάθε μία.
+const GROUPS = {
+  book:    { icon: "🚐", kinds: ["transfer", "rental", "yachting", "tour"], _el: "Transfer & κρατήσεις", _en: "Transfer & bookings",
+             subEl: "Transfer, αυτοκίνητο, ATV, μηχανάκι, καταμαράν", subEn: "Transfer, car, ATV, scooter, catamaran" },
+  service: { icon: "🛎️", kinds: ["other", "spa"], _el: "Υπηρεσίες", _en: "Services",
+             subEl: "Room service, wake-up call, check-out", subEn: "Room service, wake-up call, check-out" }
+};
+const groupServices = g => (data.services || []).filter(s => GROUPS[g].kinds.indexOf(s.kind) >= 0)
+  .sort((a, b) => GROUPS[g].kinds.indexOf(a.kind) - GROUPS[g].kinds.indexOf(b.kind) || a.sort - b.sort || a.id - b.id);
+const tile = (attrs, icon, title, sub, cls) =>
+  `<button class="tb-tile feature ${cls || ""}" ${attrs}><span class="ic">${icon}</span><span><b>${esc(title)}</b>${sub ? `<br><small>${esc(sub)}</small>` : ""}</span></button>`;
+const el_ = (el, en) => (lang === "el" ? el : en);
+
 function renderHome() {
   const h = data.hotel, g = data.guest;
-  const kinds = Object.keys(KINDS).filter(k => data.services.some(s => s.kind === k));
   const welcome = lang === "en" ? (h.welcome_en || h.welcome_el) : (h.welcome_el || h.welcome_en);
+  const dining = (data.dining || []).length || tableSvc();
+  const nReq = g ? data.requests.filter(r => r.status !== "cancelled").length + (data.orders || []).filter(o => o.status !== "cancelled").length : 0;
   $("#view").innerHTML = `
-  <section class="tb-hero" id="hero"><div class="in">
+  <section class="tb-welcome">
     <h1>${esc(g ? t().welcomeName(guestName(g)) : t().welcome)}</h1>
     ${welcome ? `<p>${esc(welcome)}</p>` : ""}
-  </div></section>
-  ${TV_HOST ? `<div class="tb-tiles tb-main-tiles">
-    <button class="tb-tile feature" data-watchtv><span class="ic">📺</span><span><b>${lang === "el" ? "Τηλεόραση" : "Watch TV"}</b><br><small>${lang === "el" ? "Δορυφορικά κανάλια" : "Satellite channels"}</small></span></button>
-  </div>` : ""}
-  <div class="tb-row">
-    ${h.wifi_name ? `<div class="tb-card"><h2>📶 ${t().wifi}</h2><dl class="tb-wifi"><dt>${t().network}</dt><dd>${esc(h.wifi_name)}</dd>${h.wifi_password ? `<dt>${t().password}</dt><dd>${esc(h.wifi_password)}</dd>` : ""}</dl></div>` : ""}
+  </section>
+  <div class="tb-tiles tb-home">
+    ${TV_HOST ? tile("data-watchtv", "📺", el_("Δορυφορική τηλεόραση", "Satellite TV"), el_("Κανάλια", "Channels")) : ""}
+    ${dining ? tile('data-group="dining"', "🍽️", el_("Εστιατόριο", "Restaurant"), el_("Room service ή τραπέζι για φαγητό", "Room service or book for dinner")) : ""}
+    ${groupServices("book").length ? tile('data-group="book"', GROUPS.book.icon, L(GROUPS.book, ""), el_(GROUPS.book.subEl, GROUPS.book.subEn)) : ""}
+    ${groupServices("service").length ? tile('data-group="service"', GROUPS.service.icon, L(GROUPS.service, ""), el_(GROUPS.service.subEl, GROUPS.service.subEn)) : ""}
+    ${g ? tile("data-requests", "📋", t().myRequests, nReq ? String(nReq) : el_("Τα αιτήματα και οι παραγγελίες σας", "Your requests and orders")) : ""}
+    ${tile("data-roots", "🧭", el_("Γνωρίστε τη Σαντορίνη", "Meet Santorini"), el_("Διαδρομές, χάρτης, ιστορίες", "Routes, map, stories"), "roots")}
+  </div>
+  <div class="tb-row" style="margin-top:1.2rem">
     <div class="tb-card"><h2>🛎️ ${t().stay}</h2>
       ${g ? `<p style="margin:.2rem 0">${esc(t().checkout(fmtDate(g.check_out)))}</p>` : ""}
       <p style="margin:.2rem 0" class="muted">${esc(t().checkoutTime(h.check_out_time || "11:00"))}</p>
       ${h.phone ? `<p style="margin:.2rem 0">${t().reception}: <b>${esc(h.phone)}</b></p>` : ""}
     </div>
+    ${h.wifi_name ? `<div class="tb-card"><h2>📶 ${t().wifi}</h2><dl class="tb-wifi"><dt>${t().network}</dt><dd>${esc(h.wifi_name)}</dd>${h.wifi_password ? `<dt>${t().password}</dt><dd>${esc(h.wifi_password)}</dd>` : ""}</dl></div>` : ""}
   </div>
-  ${(data.dining || []).length ? `<h2 class="tb-h">${td().dining}</h2>
-  <div class="tb-tiles">
-    ${data.dining.map(o => `<button class="tb-tile feature" data-outlet="${o.id}"><span class="ic">${esc(o.icon || "🍽️")}</span><span><b>${esc(L(o, "name"))}</b><br><small>${esc(L(o, "hours") || (o.accepts_orders ? td().orderNow : td().menu))}</small></span></button>`).join("")}
-  </div>` : ""}
-  ${kinds.length || (g && (data.orders || []).length) ? `<h2 class="tb-h">${t().services}</h2>
-  <div class="tb-tiles">
-    ${kinds.map(k => `<button class="tb-tile feature" data-kind="${k}"><span class="ic">${KINDS[k].icon}</span><span><b>${esc(KINDS[k][lang])}</b><br><small>${t().tapToBook}</small></span></button>`).join("")}
-    ${g ? `<button class="tb-tile" data-requests><span class="ic">📋</span><span><b>${t().myRequests}</b><br><small>${data.requests.filter(r => r.status !== "cancelled").length + (data.orders || []).filter(o => o.status !== "cancelled").length || ""}</small></span></button>` : ""}
-  </div>` : ""}
-  ${!TV ? `<h2 class="tb-h">${lang === "el" ? "Εξερευνήστε" : "Explore"}</h2>
-  <div class="tb-tiles"><button class="tb-tile feature roots" data-roots><span class="ic">🧭</span><span><b>${lang === "el" ? "Ανακαλύψτε τη Σαντορίνη" : "Discover Santorini"}</b><br><small>${lang === "el" ? "Πολιτιστικές διαδρομές, χάρτης, αφηγήσεις" : "Cultural routes, map, audio stories"}</small></span></button></div>` : ""}
   ${data.sections.length ? `<h2 class="tb-h">${t().info}</h2>
   <div class="tb-tiles">${data.sections.map(s => `<button class="tb-tile" data-section="${s.id}"><span class="ic">${esc(s.icon || "ℹ️")}</span><b>${esc(L(s, "title"))}</b></button>`).join("")}</div>` : ""}`;
-  bg($("#hero"), h.cover_image_url);
-  $$("[data-kind]").forEach(b => b.onclick = () => go({ name: "category", kind: b.dataset.kind }));
+  $$("[data-group]").forEach(b => b.onclick = () => go({ name: "group", g: b.dataset.group }));
   $$("[data-section]").forEach(b => b.onclick = () => go({ name: "section", id: Number(b.dataset.section) }));
-  $$("[data-outlet]").forEach(b => b.onclick = () => go({ name: "outlet", id: Number(b.dataset.outlet) }));
-  const rb = $("[data-roots]"); if (rb) rb.onclick = () => { location.href = "roots.html?from=room"; };
-  const wt = $("[data-watchtv]"); if (wt) wt.onclick = () => { hostSend("watchTv"); };
+  const rb = $("[data-roots]"); if (rb) rb.onclick = () => { location.href = "roots.html?from=" + (TV ? "tv" + (TV_HOST ? "&host=tizen" : "") : "room"); };
+  const wt = $("[data-watchtv]"); if (wt) wt.onclick = () => hostSend("watchTv");
   const r = $("[data-requests]"); if (r) r.onclick = () => go({ name: "requests" });
+}
+
+// Υπο-μενού: Εστιατόριο (room service / τραπέζι), Room service (κατάλογοι), Transfer & κρατήσεις, Υπηρεσίες.
+function svcCards(list) {
+  return `<div class="tb-svc">${list.map(s => { const k = KINDS[s.kind] || KINDS.other; return `
+      <div class="tb-card" data-svc="${s.id}" tabindex="0" role="button">
+        <div class="img" data-img="${s.id}">${safeUrl(s.image_url) ? "" : k.icon}</div>
+        <div class="info"><h2 style="margin:0">${esc(L(s, "name"))}</h2><p>${esc(L(s, "description"))}</p>${L(s, "duration") ? `<p class="small">🕒 ${esc(L(s, "duration"))}</p>` : ""}</div>
+        <div class="tb-price">${esc(priceLabel(s))}</div>
+      </div>`; }).join("")}</div>`;
+}
+function bindSvcCards(list, from) {
+  list.forEach(s => bg($(`[data-img="${s.id}"]`), s.image_url));
+  $$("[data-svc]").forEach(c => {
+    c.onclick = () => go({ name: "service", id: Number(c.dataset.svc), from: from });
+    c.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); c.click(); } };
+  });
+}
+function renderGroup() {
+  const g = view.g;
+  if (g === "dining") {
+    const outlets = data.dining || [];
+    $("#view").innerHTML = `<div class="tb-page"><h1>🍽️ ${el_("Εστιατόριο", "Restaurant")}</h1>
+      <div class="tb-tiles tb-home">
+        ${outlets.length ? tile('data-rs', "🛎️", "Room service", el_("Διαλέξτε από τον κατάλογο και παραγγείλτε στο δωμάτιο", "Choose from the menu and order to your room")) : ""}
+        ${tableSvc() ? tile('data-table', "🍽️", el_("Κράτηση για φαγητό", "Book for dinner"), el_("Τραπέζι στο εστιατόριο", "A table at the restaurant")) : ""}
+      </div></div>`;
+    const rs = $("[data-rs]"); if (rs) rs.onclick = () => outlets.length === 1 ? go({ name: "outlet", id: outlets[0].id, from: view }) : go({ name: "group", g: "menus" });
+    const tb = $("[data-table]"); if (tb) tb.onclick = () => go({ name: "service", id: tableSvc().id, from: { name: "group", g: "dining" } });
+    return;
+  }
+  if (g === "menus") {
+    const outlets = (data.dining || []).slice().sort((a, b) => (b.accepts_orders ? 1 : 0) - (a.accepts_orders ? 1 : 0));
+    $("#view").innerHTML = `<div class="tb-page"><h1>🛎️ Room service</h1><p class="muted">${el_("Διαλέξτε κατάλογο", "Choose a menu")}</p>
+      <div class="tb-tiles tb-home">${outlets.map(o => tile(`data-outlet="${o.id}"`, esc(o.icon || "🍽️"), L(o, "name"), L(o, "hours") || (o.accepts_orders ? td().orderNow : td().menu))).join("")}</div></div>`;
+    $$("[data-outlet]").forEach(b => b.onclick = () => go({ name: "outlet", id: Number(b.dataset.outlet), from: { name: "group", g: "menus" } }));
+    return;
+  }
+  const G = GROUPS[g]; if (!G) return go({ name: "home" });
+  const list = groupServices(g).filter(s => g !== "service" || s.slug !== "table");
+  $("#view").innerHTML = `<div class="tb-page"><h1>${G.icon} ${esc(L(G, ""))}</h1>
+    ${data.guest ? "" : `<div class="tb-note">${esc(t().noGuest)}</div>`}
+    ${svcCards(list)}</div>`;
+  bindSvcCards(list, { name: "group", g: g });
 }
 
 function renderSection() {
@@ -402,8 +462,14 @@ function renderService() {
   const s = data.services.find(x => x.id === view.id);
   if (!s) return go({ name: "home" });
   const isTransfer = s.kind === "transfer";
-  const timeRequired = s.kind !== "yachting";
-  const tomorrow = D.add(D.today(), 1);
+  const slug = s.slug || "";
+  const noPersons = slug === "wakeup" || slug === "cleaning";
+  const timeRequired = s.kind !== "yachting" && slug !== "checkout" && slug !== "cleaning";
+  const g0 = data.guest;
+  const tomorrow = slug === "cleaning" ? D.today() : slug === "checkout" && g0 ? g0.check_out : D.add(D.today(), 1);
+  const CO_OPTS = lang === "el"
+    ? { early: "Πρόωρη αναχώρηση", late: "Late check-out (αργότερη αναχώρηση)", box: "Box breakfast (πρωινό σε πακέτο)" }
+    : { early: "Early departure", late: "Late check-out", box: "Box breakfast (packed breakfast)" };
   const maxP = s.max_persons || 20;
   $("#view").innerHTML = `<div class="tb-page">
     <div class="tb-card" style="margin-bottom:1rem;display:flex;gap:1.2rem;align-items:center">
@@ -417,6 +483,7 @@ function renderService() {
     <form class="tb-card tb-form" id="rf" novalidate>
       <h2>${t().book}</h2>
       <div class="grid">
+        ${slug === "checkout" ? `<div class="field"><label>${lang === "el" ? "Τι χρειάζεστε" : "What do you need"}</label><select name="co_option">${Object.entries(CO_OPTS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></div>` : ""}
         ${isTransfer ? `<div class="field"><label>${t().direction}</label><select name="direction">${Object.entries(t().directions).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></div>` : ""}
         <div class="field"><label>${t().date}</label>${TV
           ? `<select name="date">${Array.from({ length: 30 }, (_, i) => D.add(D.today(), i)).map(d => `<option value="${d}"${d === tomorrow ? " selected" : ""}>${esc(fmtDate(d))}</option>`).join("")}</select>`
@@ -424,7 +491,7 @@ function renderService() {
         <div class="field"><label>${t().time}${timeRequired ? "" : lang === "el" ? " (προαιρετικό)" : " (optional)"}</label>${TV
           ? `<select name="time"><option value="">—</option>${Array.from({ length: 72 }, (_, i) => { const m = 360 + i * 15; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }).map(x => `<option>${x}</option>`).join("")}</select>`
           : `<input type="time" name="time" ${timeRequired ? "required" : ""}>`}</div>
-        <div class="field"><label>${t().persons}</label><select name="persons">${Array.from({ length: maxP }, (_, i) => `<option${i === 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select></div>
+        ${noPersons ? "" : `<div class="field"><label>${t().persons}</label><select name="persons">${Array.from({ length: maxP }, (_, i) => `<option${i === Math.min(1, maxP - 1) ? " selected" : ""}>${i + 1}</option>`).join("")}</select></div>`}
         ${isTransfer ? `<div class="field"><label>${t().flight}</label><input name="flight" maxlength="40"></div>
           <div class="field"><label>${t().destination}</label><input name="destination" maxlength="120"></div>` : ""}
       </div>
@@ -437,9 +504,9 @@ function renderService() {
   (s.gallery || []).filter(safeUrl).forEach((u, n) => bg($(`[data-g="${n}"]`), u));
   const form = $("#rf");
   if (!form) return;
-  const est = () => { const e = $("#est"); if (e) e.textContent = eur(s.price_unit === "per_person" ? s.price * Number(form.elements.persons.value) : s.price); };
+  const est = () => { const e = $("#est"); if (e) e.textContent = eur(s.price_unit === "per_person" && form.elements.persons ? s.price * Number(form.elements.persons.value) : s.price); };
   est();
-  form.elements.persons.onchange = est;
+  if (form.elements.persons) form.elements.persons.onchange = est;
   form.onsubmit = async ev => {
     ev.preventDefault();
     const f = formData(form);
@@ -447,11 +514,12 @@ function renderService() {
     if (!f.date || (timeRequired && !f.time)) return showErr(t().errors.required);
     const details = {};
     if (isTransfer) { details.direction = f.direction; if (f.flight) details.flight = f.flight; if (f.destination) details.destination = f.destination; }
+    if (slug === "checkout") { details.option = f.co_option; details.option_label = CO_OPTS[f.co_option]; }
     await busy($("button.primary", form), async () => {
       try {
         must(await sb.rpc("tablet_request", {
           p_token: token, p_service: s.id, p_date: f.date, p_time: f.time || null,
-          p_persons: Number(f.persons), p_details: details, p_notes: f.notes || null
+          p_persons: Number(f.persons || 1), p_details: details, p_notes: f.notes || null
         }));
         view = { name: "sent" };
         await load();
@@ -580,10 +648,6 @@ function renderOutlet() {
   $("#view").innerHTML = `<div class="tb-page tb-menu">
     <h1>${esc(o.icon || "🍽️")} ${esc(L(o, "name"))}</h1>
     ${L(o, "description") || L(o, "hours") ? `<p class="muted" style="margin-top:-.5rem">${esc([L(o, "description"), L(o, "hours") ? "🕒 " + L(o, "hours") : ""].filter(Boolean).join(" · "))}</p>` : ""}
-    ${tableSvc() ? `<div class="tb-choice">
-      ${canOrder ? `<button type="button" class="tb-tile feature" data-choose="room"><span class="ic">🛎️</span><span><b>${lang === "el" ? "Room service" : "Room service"}</b><br><small>${lang === "el" ? "Παραγγελία στο δωμάτιο" : "Order to your room"}</small></span></button>` : ""}
-      <button type="button" class="tb-tile feature" data-choose="table"><span class="ic">🍽️</span><span><b>${lang === "el" ? "Τραπέζι στο εστιατόριο" : "Table at the restaurant"}</b><br><small>${lang === "el" ? "Κράτηση για φαγητό στο εστιατόριο" : "Book a table to dine in"}</small></span></button>
-    </div>` : ""}
     ${!data.guest ? `<div class="tb-note">${esc(td().noGuest)}</div>` : !o.accepts_orders ? `<div class="tb-note">${esc(td().closed)}</div>` : ""}
     <details class="tb-card tb-avoid"${avoid.size ? " open" : ""}><summary><b>${esc(td().avoid)}</b>${avoid.size ? ` (${avoid.size})` : ""}</summary>
       <p class="muted small">${esc(td().avoidHint)}</p>
@@ -620,11 +684,9 @@ function renderOutlet() {
   $$("[data-inc]").forEach(b => b.onclick = () => { const id = Number(b.dataset.inc); if (setQty(o, id, qtyOf(id) + 1)) { renderOutlet(); keepFocus(`[data-inc="${id}"]`); } });
   $$("[data-dec]").forEach(b => b.onclick = () => { const id = Number(b.dataset.dec); if (setQty(o, id, qtyOf(id) - 1)) { renderOutlet(); keepFocus(`[data-dec="${id}"]`) || keepFocus(`[data-inc="${id}"]`); } });
   const tc = $("#toCart"); if (tc) tc.onclick = () => go({ name: "cart", outlet: o.id });
-  const ct = $('[data-choose="table"]'); if (ct) ct.onclick = () => go({ name: "service", id: tableSvc().id, from: { name: "outlet", id: o.id } });
-  const cr = $('[data-choose="room"]'); if (cr) cr.onclick = () => { const f = $(".tb-items button, .tb-avoid summary"); const h = $(".tb-menu .tb-h"); if (h) h.scrollIntoView({ block: "start" }); if (f) f.focus(); };
 }
 // Υπηρεσία «κράτηση τραπεζιού» (είδος restaurant), αν υπάρχει.
-function tableSvc() { return (data.services || []).find(s => s.kind === "restaurant") || null; }
+function tableSvc() { return (data.services || []).find(s => s.slug === "table") || (data.services || []).find(s => s.kind === "restaurant") || null; }
 
 function renderCart() {
   const o = outletById(view.outlet);

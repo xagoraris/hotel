@@ -13,6 +13,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/common.js"></script>
+<script>if (/[?&]from=tv\b/.test(location.search)) { window.TV_NO_TRAP = true; document.write('<script src="js/tv.js"><\/script>'); }</script>
 <script src="js/roots.js" defer></script>
 <script src="js/roots-ar.js" defer></script>
 </head>

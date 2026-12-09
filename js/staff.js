@@ -1023,7 +1023,8 @@ async function viewSettings(main) {
 let reqFilter = "open";
 const reqDetails = q => {
   const d = q.details || {};
-  return [d.direction && LBL.direction[d.direction], d.flight && `Πτήση/πλοίο: ${d.flight}`, d.destination && `Προορισμός: ${d.destination}`].filter(Boolean);
+  const co = { early: "Πρόωρη αναχώρηση", late: "Late check-out", box: "Box breakfast" };
+  return [d.option && (co[d.option] || d.option_label), d.direction && LBL.direction[d.direction], d.flight && `Πτήση/πλοίο: ${d.flight}`, d.destination && `Προορισμός: ${d.destination}`].filter(Boolean);
 };
 const reqWhen = q => `${q.request_date ? D.fmt(q.request_date, "el", { weekday: "short", day: "numeric", month: "short" }) : "—"}${q.request_time ? ` · ${q.request_time.slice(0, 5)}` : ""}`;
 

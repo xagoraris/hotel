@@ -59,3 +59,7 @@ body.tv .tv-pad h2 { margin: .2rem 0; }
 .tv-pad-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
 body.tv .tv-pad-keys .btn { min-height: 3.2rem; font-size: 1.5rem; }
 body.tv .tv-pad-f:focus { outline: .22rem solid #E8B04B; outline-offset: .15rem; }
+
+body.tv .tb-home { grid-template-columns: repeat(3, 1fr); }
+body.tv .tb-home .tb-tile { min-height: 9rem; }
+body.tv.photo .tb-welcome h1 { font-size: 2.6rem; }

@@ -88,7 +88,7 @@
   }, true);
 
   // Το «Πίσω» του browser δεν πρέπει να βγάζει από την οθόνη δωματίου.
-  try {
+  if (!window.TV_NO_TRAP) try {
     history.pushState({ tv: 1 }, "");
     window.addEventListener("popstate", function () {
       history.pushState({ tv: 1 }, "");

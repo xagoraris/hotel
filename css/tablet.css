@@ -171,3 +171,7 @@ body.photo .tb-card h2, body.photo .tb-card b, body.photo .tb-card dd { color: #
 .tb-welcome h1 { font-size: 2rem; margin: 0 0 .3rem; }
 .tb-home { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .tb-home .tb-tile { min-height: 150px; }
+
+.tb-info { margin-top: 1rem; }
+.tb-info h2 { margin: 0 0 .4rem; }
+.tb-info .tb-body { white-space: pre-line; }

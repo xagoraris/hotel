@@ -170,7 +170,7 @@ function render() {
   $("#room").textContent = t().room(data.room);
   document.title = data.hotel.name || "Welcome";
   $("#back").classList.toggle("hidden", view.name === "home");
-  const views = { home: renderHome, group: renderGroup, section: renderSection, category: renderCategory, service: renderService, sent: renderSent, requests: renderRequests,
+  const views = { home: renderHome, info: renderInfo, group: renderGroup, section: renderSection, category: renderCategory, service: renderService, sent: renderSent, requests: renderRequests,
     outlet: renderOutlet, cart: renderCart, ordered: renderOrdered };
   (views[view.name] || renderHome)();
 }
@@ -370,22 +370,29 @@ function renderHome() {
     ${groupServices("service").length ? tile('data-group="service"', GROUPS.service.icon, L(GROUPS.service, ""), el_(GROUPS.service.subEl, GROUPS.service.subEn)) : ""}
     ${g ? tile("data-requests", "📋", t().myRequests, nReq ? String(nReq) : el_("Τα αιτήματα και οι παραγγελίες σας", "Your requests and orders")) : ""}
     ${tile("data-roots", "🧭", el_("Γνωρίστε τη Σαντορίνη", "Meet Santorini"), el_("Διαδρομές, χάρτης, ιστορίες", "Routes, map, stories"), "roots")}
-  </div>
-  <div class="tb-row" style="margin-top:1.2rem">
-    <div class="tb-card"><h2>🛎️ ${t().stay}</h2>
-      ${g ? `<p style="margin:.2rem 0">${esc(t().checkout(fmtDate(g.check_out)))}</p>` : ""}
-      <p style="margin:.2rem 0" class="muted">${esc(t().checkoutTime(h.check_out_time || "11:00"))}</p>
-      ${h.phone ? `<p style="margin:.2rem 0">${t().reception}: <b>${esc(h.phone)}</b></p>` : ""}
-    </div>
-    ${h.wifi_name ? `<div class="tb-card"><h2>📶 ${t().wifi}</h2><dl class="tb-wifi"><dt>${t().network}</dt><dd>${esc(h.wifi_name)}</dd>${h.wifi_password ? `<dt>${t().password}</dt><dd>${esc(h.wifi_password)}</dd>` : ""}</dl></div>` : ""}
-  </div>
-  ${data.sections.length ? `<h2 class="tb-h">${t().info}</h2>
-  <div class="tb-tiles">${data.sections.map(s => `<button class="tb-tile" data-section="${s.id}"><span class="ic">${esc(s.icon || "ℹ️")}</span><b>${esc(L(s, "title"))}</b></button>`).join("")}</div>` : ""}`;
+    ${tile("data-info", "ℹ️", el_("Πληροφορίες", "Information"), el_("Διαμονή, αναχώρηση, Wi‑Fi, ωράρια", "Your stay, check-out, Wi‑Fi, hours"))}
+  </div>`;
   $$("[data-group]").forEach(b => b.onclick = () => go({ name: "group", g: b.dataset.group }));
-  $$("[data-section]").forEach(b => b.onclick = () => go({ name: "section", id: Number(b.dataset.section) }));
+  const inf = $("[data-info]"); if (inf) inf.onclick = () => go({ name: "info" });
   const rb = $("[data-roots]"); if (rb) rb.onclick = () => { location.href = "roots.html?from=" + (TV ? "tv" + (TV_HOST ? "&host=tizen" : "") : "room"); };
   const wt = $("[data-watchtv]"); if (wt) wt.onclick = () => hostSend("watchTv");
   const r = $("[data-requests]"); if (r) r.onclick = () => go({ name: "requests" });
+}
+
+// Όλες οι πληροφορίες μαζί: διαμονή/αναχώρηση, Wi-Fi και οι ενότητες του ξενοδοχείου.
+function renderInfo() {
+  const h = data.hotel, g = data.guest;
+  $("#view").innerHTML = `<div class="tb-page"><h1>ℹ️ ${el_("Πληροφορίες", "Information")}</h1>
+    <div class="tb-row">
+      <div class="tb-card"><h2>🧳 ${t().stay}</h2>
+        ${g ? `<p style="margin:.2rem 0">${esc(t().checkout(fmtDate(g.check_out)))}</p>` : ""}
+        <p style="margin:.2rem 0">${esc(t().checkoutTime(h.check_out_time || "11:00"))}</p>
+        ${h.phone ? `<p style="margin:.2rem 0">${t().reception}: <b>${esc(h.phone)}</b></p>` : ""}
+      </div>
+      ${h.wifi_name ? `<div class="tb-card"><h2>📶 ${t().wifi}</h2><dl class="tb-wifi"><dt>${t().network}</dt><dd>${esc(h.wifi_name)}</dd>${h.wifi_password ? `<dt>${t().password}</dt><dd>${esc(h.wifi_password)}</dd>` : ""}</dl></div>` : ""}
+    </div>
+    ${data.sections.map(s => `<div class="tb-card tb-info" tabindex="0"><h2>${esc(s.icon || "ℹ️")} ${esc(L(s, "title"))}</h2><div class="tb-body">${esc(L(s, "body"))}</div></div>`).join("")}
+  </div>`;
 }
 
 // Υπο-μενού: Εστιατόριο (room service / τραπέζι), Room service (κατάλογοι), Transfer & κρατήσεις, Υπηρεσίες.

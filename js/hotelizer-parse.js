@@ -41,7 +41,8 @@
       source: col("source", "channel"), guest: col("guest", "guest name"), type: col("room type code", "room type"),
       room: col("room", "room number"), arrival: col("arrival", "check in"), departure: col("departure", "check out"),
       adults: col("adults"), children: col("children"), total: col("total", "grand total"),
-      code: col("reservation code", "res id", "reservation id", "code", "res. code")
+      code: col("reservation code", "res id", "reservation id", "code", "res. code"),
+      email: col("email", "e-mail", "guest email", "booker email", "contact email")
     };
     if (C.arrival < 0 || C.departure < 0 || C.guest < 0) throw new Error("Λείπουν στήλες (Guest, Arrival, Departure).");
     function get(r, k) { return C[k] >= 0 ? r[C[k]] : null; }
@@ -60,6 +61,7 @@
         source: String(get(r2, "source") || "").trim(),
         guest: String(get(r2, "guest") || "").replace(/\s+/g, " ").trim(),
         type: String(get(r2, "type") || "").trim().toUpperCase(),
+        email: (String(get(r2, "email") || "").trim().toLowerCase().match(/[^\s,;]+@[^\s,;]+\.[^\s,;]+/) || [null])[0],
         room: room == null || room === "" ? null : String(room).trim(),
         arrival: a, departure: d,
         adults: num(get(r2, "adults")), children: num(get(r2, "children")), total: num(get(r2, "total"))

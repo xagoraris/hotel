@@ -38,8 +38,8 @@ const TT = {
     confirmCancel: "Ακύρωση αυτού του αιτήματος;", estPrice: "Εκτιμώμενη τιμή",
     pairTitle: "Σύνδεση οθόνης", pairText: "Αριθμός δωματίου και PIN οθονών (από τη διαχείριση: Tablet → Συσκευές).", pair: "Σύνδεση",
     roomNo: "Αριθμός δωματίου", pin: "PIN", useCode: "Έχω κωδικό σύνδεσης", useRoom: "Με αριθμό δωματίου", codeText: "Πληκτρολογήστε τον κωδικό σύνδεσης από την εφαρμογή διαχείρισης.",
-    loginText: "Για την ασφάλειά σας, επιβεβαιώστε τη διαμονή σας με το επώνυμο της κράτησης (όπως στο διαβατήριο/ταυτότητα) ή τον κωδικό κράτησης.",
-    surname: "Επώνυμο ή κωδικός κράτησης", enter: "Είσοδος", noQr: "Σκανάρετε το QR code που βρίσκεται στο δωμάτιό σας.",
+    loginText: "Για την ασφάλειά σας, επιβεβαιώστε τη διαμονή σας με το email της κράτησης (ή το επώνυμό σας).",
+    surname: "Email κράτησης", enter: "Είσοδος", noQr: "Σκανάρετε το QR code που βρίσκεται στο δωμάτιό σας.",
     errors: { ERR_CODE: "Λάθος ή ληγμένος κωδικός.", ERR_PIN: "Λάθος αριθμός δωματίου ή PIN.", ERR_NO_PIN: "Δεν έχει οριστεί PIN οθονών. Ορίστε τον στη διαχείριση (Tablet → Συσκευές).", ERR_LOGIN: "Τα στοιχεία δεν ταιριάζουν με τη διαμονή σε αυτό το δωμάτιο. Δοκιμάστε όπως είναι γραμμένο στην κράτηση ή ρωτήστε τη ρεσεψιόν.",
       ERR_LOCKED: "Πολλές προσπάθειες. Δοκιμάστε ξανά σε λίγα λεπτά ή ρωτήστε τη ρεσεψιόν.", ERR_QR: "Μη έγκυρο QR code. Ρωτήστε τη ρεσεψιόν.", ERR_NO_GUEST: "Οι κρατήσεις υπηρεσιών είναι διαθέσιμες μετά το check-in.", ERR_SERVICE: "Η υπηρεσία δεν είναι διαθέσιμη.",
       ERR_PERSONS: "Μη έγκυρος αριθμός ατόμων.", ERR_DATE: "Μη έγκυρη ημερομηνία.", ERR_NOTES: "Τα σχόλια είναι πολύ μεγάλα.", ERR_DETAILS: "Μη έγκυρα στοιχεία.",
@@ -61,8 +61,8 @@ const TT = {
     confirmCancel: "Cancel this request?", estPrice: "Estimated price",
     pairTitle: "Connect screen", pairText: "Room number and screen PIN (management app: Tablet → Devices).", pair: "Connect",
     roomNo: "Room number", pin: "PIN", useCode: "I have a pairing code", useRoom: "Use room number", codeText: "Enter the pairing code from the management app.",
-    loginText: "For your security, please confirm your stay with the surname on the booking (as in your passport/ID) or your booking code.",
-    surname: "Surname or booking code", enter: "Continue", noQr: "Please scan the QR code in your room.",
+    loginText: "For your security, please confirm your stay with the email address of your booking (or your surname).",
+    surname: "Booking email", enter: "Continue", noQr: "Please scan the QR code in your room.",
     errors: { ERR_CODE: "Wrong or expired code.", ERR_PIN: "Wrong room number or PIN.", ERR_NO_PIN: "No screen PIN has been set. Set it in the management app (Tablet → Devices).", ERR_LOGIN: "These details don't match the current stay in this room. Try it exactly as on the booking or ask the reception.",
       ERR_LOCKED: "Too many attempts. Please try again in a few minutes or ask the reception.", ERR_QR: "Invalid QR code. Please ask the reception.", ERR_NO_GUEST: "Service bookings are available after check-in.", ERR_SERVICE: "This service is not available.",
       ERR_PERSONS: "Invalid number of guests.", ERR_DATE: "Invalid date.", ERR_NOTES: "Comments are too long.", ERR_DETAILS: "Invalid details.",
@@ -199,7 +199,7 @@ async function renderLogin() {
   <section class="tb-hero" id="hero"><div class="in"><h1>${esc(t().welcome)}</h1><p>${esc(t().room(roomInfo.room))}</p></div></section>
   <form class="tb-card tb-login" id="lf">
     <p class="muted">${esc(t().loginText)}</p>
-    <div class="field"><label>${esc(t().surname)}</label><input name="secret" autocomplete="family-name" autocapitalize="words" required></div>
+    <div class="field"><label>${esc(t().surname)}</label><input name="secret" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></div>
     <button class="btn primary" style="width:100%">${esc(t().enter)}</button>
   </form>`;
   bg($("#hero"), roomInfo.cover_image_url);
@@ -321,13 +321,22 @@ function renderPair(byCode) {
 }
 
 // ---------------- Αρχική ----------------
+// Όνομα για την υποδοχή. Από το Hotelizer έρχεται ολόκληρο με κεφαλαία («LIN WEN HSUAN»): το δείχνουμε ολόκληρο, με κανονικά γράμματα.
+function guestName(g) {
+  const caps = s => s && s === s.toUpperCase() && /[A-ZΑ-Ω]/.test(s);
+  if (caps(g.first_name) || caps(g.last_name) || / /.test(g.first_name || "")) {
+    const full = [g.last_name, g.first_name].filter(x => x && x !== "—").join(" ");
+    return full.toLowerCase().replace(/(^|[\s\-'])(\S)/g, (m, a, b) => a + b.toUpperCase());
+  }
+  return g.first_name;
+}
 function renderHome() {
   const h = data.hotel, g = data.guest;
   const kinds = Object.keys(KINDS).filter(k => data.services.some(s => s.kind === k));
   const welcome = lang === "en" ? (h.welcome_en || h.welcome_el) : (h.welcome_el || h.welcome_en);
   $("#view").innerHTML = `
   <section class="tb-hero" id="hero"><div class="in">
-    <h1>${esc(g ? t().welcomeName(g.first_name) : t().welcome)}</h1>
+    <h1>${esc(g ? t().welcomeName(guestName(g)) : t().welcome)}</h1>
     ${welcome ? `<p>${esc(welcome)}</p>` : ""}
   </div></section>
   ${TV_HOST ? `<div class="tb-tiles tb-main-tiles">

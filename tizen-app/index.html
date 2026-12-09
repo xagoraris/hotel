@@ -1,37 +1,62 @@
 <!DOCTYPE html>
-<html><head><meta charset="UTF-8"><title>Hotel Room</title>
+<html><head><meta charset="UTF-8"><title>Splendour</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#16324F;color:#fff;font:28px sans-serif}
-#m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+html,body{margin:0;height:100%;overflow:hidden;background:#222221;color:#fff;font:28px sans-serif}
+#m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
 </style>
 </head><body><div id="m">…</div><iframe id="f" allow="autoplay"></iframe>
 <script>
-// Η εφαρμογή «φιλοξενεί» την οθόνη δωματίου του site σε πλήρη οθόνη, χωρίς κέρσορα.
-// Η σελίδα ζητά από εδώ ό,τι μπορεί να κάνει μόνο η εφαρμογή (π.χ. επιστροφή στα κανάλια).
-var SITE = "https://hotel-azure-nu.vercel.app";
+// Η εφαρμογή «φιλοξενεί» την οθόνη δωματίου σε πλήρη οθόνη, χωρίς κέρσορα.
+// Πρώτα δοκιμάζει τον τοπικό server του ξενοδοχείου (δουλεύει και χωρίς internet), αλλιώς το cloud.
+var LOCAL_SERVER = "";   // π.χ. "http://10.11.0.20" — συμπληρώνεται κατά την εγκατάσταση του τοπικού server
+var CLOUD = "https://hotel-azure-nu.vercel.app";
 var f = document.getElementById("f"), m = document.getElementById("m");
+var site = null, fails = 0;
 try { tizen.tvinputdevice.registerKeyBatch(["0","1","2","3","4","5","6","7","8","9"]); } catch (e) {}
 
-function start() {
-  if (navigator.onLine === false) { m.textContent = "Σύνδεση στο δίκτυο… / Connecting…"; return setTimeout(start, 3000); }
-  f.onload = function () { f.style.display = "block"; m.style.display = "none"; try { f.focus(); f.contentWindow.focus(); } catch (e) {} };
-  f.src = SITE + "/tv.html?host=tizen";
+function ping(base, cb) {
+  // Μόνο έλεγχος ότι απαντά (no-cors: δεν χρειάζεται να διαβάσουμε την απάντηση).
+  var done = false, fin = function (ok) { if (!done) { done = true; cb(ok); } };
+  setTimeout(function () { fin(false); }, 3500);
+  try {
+    fetch(base + (base === CLOUD ? "/tv.html" : "/_local/status") + "?t=" + Date.now(), { mode: "no-cors", cache: "no-store" })
+      .then(function () { fin(true); }, function () { fin(false); });
+  } catch (e) { fin(false); }
 }
+function load(base) {
+  site = base; fails = 0;
+  f.onload = function () { f.style.display = "block"; m.style.display = "none"; try { f.focus(); f.contentWindow.focus(); } catch (e) {} };
+  f.src = base + "/tv.html?host=tizen";
+}
+function start() {
+  m.style.display = "flex"; m.textContent = "…";
+  if (LOCAL_SERVER) ping(LOCAL_SERVER, function (ok) { if (ok) load(LOCAL_SERVER); else tryCloud(); });
+  else tryCloud();
+}
+function tryCloud() {
+  ping(CLOUD, function (ok) {
+    if (ok) load(CLOUD);
+    else { m.textContent = "Σύνδεση στο δίκτυο… / Connecting…"; setTimeout(start, 5000); }
+  });
+}
+// Αν πέσει ο server που χρησιμοποιούμε, περνάμε στον άλλο.
+setInterval(function () {
+  if (!site) return;
+  ping(site, function (ok) {
+    fails = ok ? 0 : fails + 1;
+    if (fails >= 3) { site = null; start(); }
+    else if (ok && site === CLOUD && LOCAL_SERVER) ping(LOCAL_SERVER, function (l) { if (l) load(LOCAL_SERVER); });
+  });
+}, 60000);
 
 function watchTv() {
-  // Πρώτα δοκιμάζουμε να γυρίσουμε στην πηγή TV· αλλιώς κρύβουμε την εφαρμογή (η τηλεόραση δείχνει την τελευταία πηγή).
-  try {
-    var app = tizen.application.getCurrentApplication();
-    try { app.hide(); } catch (e) { app.exit(); }
-  } catch (e) { m.textContent = ""; }
+  try { var app = tizen.application.getCurrentApplication(); try { app.hide(); } catch (e) { app.exit(); } } catch (e) {}
 }
-
 window.addEventListener("message", function (ev) {
-  if (ev.origin !== SITE || !ev.data || typeof ev.data.hotel !== "string") return;
+  if ((ev.origin !== CLOUD && ev.origin !== LOCAL_SERVER) || !ev.data || typeof ev.data.hotel !== "string") return;
   if (ev.data.hotel === "watchTv") watchTv();
 });
-// Όταν ο πελάτης ξανανοίγει την εφαρμογή, η εστίαση πάει στην οθόνη του ξενοδοχείου.
 document.addEventListener("visibilitychange", function () { if (!document.hidden) try { f.contentWindow.focus(); } catch (e) {} });
 start();
 </script></body></html>

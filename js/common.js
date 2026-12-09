@@ -1,6 +1,6 @@
 // Κοινά βοηθητικά για την εφαρμογή προσωπικού και την πύλη πελατών.
 // Αν δεν έχει συμπληρωθεί το js/config.js, δείχνουμε οδηγία αντί για σφάλμα.
-if (!/^https:\/\//.test(HOTEL_CONFIG.url || "")) {
+if (!/^https?:\/\//.test(HOTEL_CONFIG.url || "")) {
   document.addEventListener("DOMContentLoaded", () => {
     document.body.innerHTML = `<div style="max-width:520px;margin:15vh auto;padding:1.5rem;font:16px/1.5 system-ui,sans-serif">
       <h2>Χρειάζεται ρύθμιση</h2><p>Συμπλήρωσε τη διεύθυνση και το κλειδί του Supabase στο αρχείο <b>js/config.js</b> (δες το README).</p></div>`;

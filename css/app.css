@@ -254,3 +254,8 @@ dl.kv dd { margin: 0; font-weight: 600; }
 .auth .brand-auth span { font-size: .95rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
 @media (prefers-color-scheme: dark) { .brand .wordmark { filter: invert(1); } }
 @media (max-width: 700px) { .topbar .brand .wordmark { height: 24px; } }
+
+/* Ένδειξη τοπικού server */
+.local-badge { font-size: .8rem; font-weight: 600; padding: .25rem .6rem; border-radius: 999px; background: var(--primary-soft); white-space: nowrap; }
+.local-badge.off { background: #FDEBD3; color: #8A4B00; }
+.local-badge.sync { background: #E3EDF7; color: #1F4E79; }

@@ -1,0 +1,4 @@
+.env
+agent/node_modules
+compose.test.yml
+agent/Dockerfile.test

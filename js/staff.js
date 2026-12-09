@@ -112,6 +112,7 @@ function renderAuth(mode = "login", message = "") {
   <div class="auth"><div class="card">
     <div class="brand brand-auth"><img class="wordmark" src="img/brand/logo-dark.png" alt="Splendour Hotel & Suites"><span>Διαχείριση ξενοδοχείου</span></div>
     <h2>${titles[mode]}</h2>
+    ${HOTEL_CONFIG.local ? `<div class="alert info small" id="offlineNote" hidden>Δεν υπάρχει internet αυτή τη στιγμή. Η σύνδεση νέου χρήστη γίνεται μόλις επανέλθει· όσοι είναι ήδη συνδεδεμένοι συνεχίζουν κανονικά.</div>` : ""}
     ${message}
     <form id="authForm" novalidate>
       ${mode === "signup" ? `<div class="field"><label>Ονοματεπώνυμο</label><input name="full_name" required autocomplete="name"></div>` : ""}
@@ -127,6 +128,7 @@ function renderAuth(mode = "login", message = "") {
     ${mode === "signup" ? `<p class="small muted">Ο πρώτος λογαριασμός γίνεται διαχειριστής. Οι επόμενοι χρειάζονται έγκριση από τον διαχειριστή.</p>` : ""}
   </div></div>`;
   $$("[data-mode]", app).forEach(b => b.onclick = () => renderAuth(b.dataset.mode));
+  if (HOTEL_CONFIG.local) fetch("/_local/status", { cache: "no-store" }).then(r => r.json()).then(st => { const n = $("#offlineNote"); if (n) n.hidden = st.mode === "online"; }).catch(() => {});
   $("#authForm").onsubmit = async ev => {
     ev.preventDefault();
     const f = formData(ev.target);
@@ -198,6 +200,7 @@ function renderShell() {
     <a class="brand" href="#" title="${esc(S.settings.hotel_name)}"><img class="crest" src="icons/icon-192.png" alt=""><span>${esc(S.settings.hotel_name)}</span></a>
     <nav class="nav">${allowedRoutes().map(([k, r]) => `<a href="#${k}" data-route="${k}">${r.title}</a>`).join("")}</nav>
     <div class="user-menu">
+      ${HOTEL_CONFIG.local ? `<span class="local-badge" id="localBadge" title="Τοπικός server">…</span>` : ""}
       ${isFront ? `<button class="btn primary sm" id="newRes">+ Κράτηση</button>` : ""}
       <span class="user-name small muted">${esc(S.profile.full_name || S.session.user.email)} · ${esc(LBL.role[role()])}</span>
       <button class="icon-btn" id="logout" title="Αποσύνδεση" aria-label="Αποσύνδεση">⎋</button>
@@ -244,6 +247,26 @@ function startRequestWatch() {
   };
   check();
   reqWatch = setInterval(check, 20000);
+  if (HOTEL_CONFIG.local) { localStatus(); setInterval(localStatus, 10000); }
+}
+
+// Τοπικός server: ένδειξη συγχρονισμού με το cloud.
+let lastLocalMode = null;
+async function localStatus() {
+  const el = $("#localBadge"); if (!el) return;
+  try {
+    const st = await (await fetch("/_local/status", { cache: "no-store" })).json();
+    const t = st.mode === "online" ? ["🟢", "Συγχρονισμένο", "ok"]
+      : st.mode === "resync" ? ["🔄", "Συγχρονίζει…", "sync"]
+      : ["🟠", `Χωρίς internet${st.pending ? ` · ${st.pending} σε αναμονή` : ""}`, "off"];
+    el.textContent = `${t[0]} ${t[1]}`; el.className = "local-badge " + t[2];
+    el.title = `Τοπικός server · τελευταίος συγχρονισμός: ${st.lastPull ? new Date(st.lastPull).toLocaleTimeString("el-GR") : "—"}`;
+    if (lastLocalMode && lastLocalMode !== st.mode) {
+      if (st.mode === "offline") toast("Χάθηκε η σύνδεση με το internet. Η εφαρμογή συνεχίζει από τον τοπικό server.", "err");
+      if (st.mode === "online") toast("Η σύνδεση επανήλθε. Όλα συγχρονίστηκαν με το cloud.");
+    }
+    lastLocalMode = st.mode;
+  } catch (e) { el.textContent = "⚪ Τοπικός server ;"; el.className = "local-badge off"; }
 }
 function beep() {
   try {

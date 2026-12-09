@@ -5,10 +5,10 @@
   --border: #D9E0EA;
   --text: #1A2433;
   --muted: #5E6B7D;
-  --primary: #1F4E79;
+  --primary: #222221;
   --primary-ink: #FFFFFF;
-  --primary-soft: #E3EDF7;
-  --accent: #B8894A;
+  --primary-soft: #EFEBE1;
+  --accent: #A8915A;
   --ok: #1E7A4C;   --ok-soft: #DDF3E7;
   --warn: #9A6200; --warn-soft: #FDF0D5;
   --bad: #B3261E;  --bad-soft: #FBE3E1;
@@ -22,7 +22,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0F1520; --surface: #172030; --surface-2: #1E2A3D; --border: #2C3A50;
-    --text: #E6ECF4; --muted: #9AA8BB; --primary: #6FA8DC; --primary-ink: #0B1220; --primary-soft: #1D3150;
+    --text: #E6ECF4; --muted: #9AA8BB; --primary: #C5AF73; --primary-ink: #1A1A18; --primary-soft: #3A3428;
     --accent: #D9AE72;
     --ok: #6CCB98; --ok-soft: #173A2A; --warn: #F0B54A; --warn-soft: #3A2D12;
     --bad: #F08A82; --bad-soft: #43201E; --info: #84B4F0; --info-soft: #1B2F4D;
@@ -244,3 +244,13 @@ dl.kv dd { margin: 0; font-weight: 600; }
 .chart { position: relative; }
 .chart .bar:hover path { opacity: .8; }
 .chart-tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 8px; padding: .35rem .6rem; font-size: .8rem; white-space: nowrap; z-index: 3; }
+
+/* Λογότυπο Splendour */
+.brand .wordmark { width: auto; height: 30px; border-radius: 0; object-fit: contain; }
+.brand .crest { width: 32px; height: 32px; border-radius: 8px; }
+.brand-auth { flex-direction: column; gap: .5rem; text-align: center; }
+.auth .brand-auth .crest { width: 72px; height: 72px; border-radius: 16px; }
+.auth .brand-auth .wordmark { height: 96px; width: auto; }
+.auth .brand-auth span { font-size: .95rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+@media (prefers-color-scheme: dark) { .brand .wordmark { filter: invert(1); } }
+@media (max-width: 700px) { .topbar .brand .wordmark { height: 24px; } }

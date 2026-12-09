@@ -110,7 +110,7 @@ function renderAuth(mode = "login", message = "") {
   const titles = { login: "Σύνδεση προσωπικού", signup: "Νέος λογαριασμός", forgot: "Επαναφορά κωδικού" };
   app.innerHTML = `
   <div class="auth"><div class="card">
-    <div class="brand"><img src="icons/icon.svg" alt=""><span>Διαχείριση ξενοδοχείου</span></div>
+    <div class="brand brand-auth"><img class="wordmark" src="img/brand/logo-dark.png" alt="Splendour Hotel & Suites"><span>Διαχείριση ξενοδοχείου</span></div>
     <h2>${titles[mode]}</h2>
     ${message}
     <form id="authForm" novalidate>
@@ -156,7 +156,7 @@ function renderAuth(mode = "login", message = "") {
 function renderNewPassword() {
   $("#app").innerHTML = `
   <div class="auth"><div class="card">
-    <div class="brand"><img src="icons/icon.svg" alt=""><span>Διαχείριση ξενοδοχείου</span></div>
+    <div class="brand brand-auth"><img class="wordmark" src="img/brand/logo-dark.png" alt="Splendour Hotel & Suites"><span>Διαχείριση ξενοδοχείου</span></div>
     <h2>Νέος κωδικός</h2>
     <form id="pwForm"><div class="field"><label>Νέος κωδικός (τουλάχιστον 6 χαρακτήρες)</label><input name="password" type="password" minlength="6" required autocomplete="new-password"></div>
     <button class="btn primary" style="width:100%">Αποθήκευση</button></form>
@@ -177,7 +177,7 @@ function renderNewPassword() {
 function renderPending() {
   $("#app").innerHTML = `
   <div class="auth"><div class="card">
-    <div class="brand"><img src="icons/icon.svg" alt=""><span>Διαχείριση ξενοδοχείου</span></div>
+    <div class="brand brand-auth"><img class="wordmark" src="img/brand/logo-dark.png" alt="Splendour Hotel & Suites"><span>Διαχείριση ξενοδοχείου</span></div>
     <h2>Αναμονή έγκρισης</h2>
     <p>Ο λογαριασμός <b>${esc(S.session.user.email)}</b> δημιουργήθηκε. Ο διαχειριστής πρέπει να σου δώσει πρόσβαση από την ενότητα «Χρήστες».</p>
     <div class="row"><button class="btn primary" id="retry">Έλεγχος ξανά</button><button class="btn" id="logout">Αποσύνδεση</button></div>
@@ -195,7 +195,7 @@ function renderShell() {
   const isFront = FRONT.includes(role());
   $("#app").innerHTML = `
   <header class="topbar">
-    <a class="brand" href="#"><img src="icons/icon.svg" alt=""><span>${esc(S.settings.hotel_name)}</span></a>
+    <a class="brand" href="#" title="${esc(S.settings.hotel_name)}"><img class="crest" src="icons/icon-192.png" alt=""><span>${esc(S.settings.hotel_name)}</span></a>
     <nav class="nav">${allowedRoutes().map(([k, r]) => `<a href="#${k}" data-route="${k}">${r.title}</a>`).join("")}</nav>
     <div class="user-menu">
       ${isFront ? `<button class="btn primary sm" id="newRes">+ Κράτηση</button>` : ""}

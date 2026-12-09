@@ -164,7 +164,7 @@ function renderHome() {
   const title = D0.settings.roots_title || "Roots";
   header(title, D0.settings.hotel_name, false);
   view().innerHTML = `
-  <section class="rt-hero"><h1>${esc(title)}</h1><p>${esc(t().tagline)}</p></section>
+  <section class="rt-hero photo"><h1>${esc(title)}</h1><p>${esc(t().tagline)}</p></section>
   <p class="rt-intro">${esc(t().intro)}</p>
   <div class="rt-actions">
     <a class="btn" href="#/map">🗺️ ${t().map}</a>${FROM_TV ? "" : `<a class="btn" href="#/near">📍 ${t().near}</a><a class="btn" href="#/ar">📷 AR</a>`}<a class="btn primary" href="#/plan">✨ ${t().plan}</a>
@@ -337,7 +337,7 @@ $$(".rt-lang button").forEach(b => b.onclick = () => { lang = b.dataset.lang; tr
 
 function applyBrand(s) {
   const st = document.body.style;
-  if (s.brand_color) { st.setProperty("--rt-ink", s.brand_color); st.setProperty("--primary", s.brand_color); }
+  if (s.brand_color) { st.setProperty("--rt-ink", s.brand_color); st.setProperty("--primary", s.brand_color); st.setProperty("--primary-ink", "#fff"); }
   if (s.accent_color) st.setProperty("--accent", s.accent_color);
   const u = safeUrl(s.logo_url); if (u) { const l = $("#logo"); l.src = u; l.classList.remove("hidden"); }
   document.title = s.roots_title || "Roots";

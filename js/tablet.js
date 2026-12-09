@@ -96,7 +96,7 @@ let openDay = null;
 function applyBrand(h) {
   if (!h) return;
   const root = document.body.style;   // το --tb-ink ορίζεται στο body.tablet, οπότε εκεί το αλλάζουμε
-  if (h.brand_color) { root.setProperty("--tb-ink", h.brand_color); root.setProperty("--primary", h.brand_color); }
+  if (h.brand_color) { root.setProperty("--tb-ink", h.brand_color); root.setProperty("--primary", h.brand_color); root.setProperty("--primary-ink", "#fff"); }
   if (h.accent_color) root.setProperty("--accent", h.accent_color);
   // Φωτογραφία του ξενοδοχείου σε όλο το φόντο.
   const cover = safeUrl(h.cover_image_url);

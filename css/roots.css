@@ -94,3 +94,11 @@ body.rt-ar-on { overflow: hidden; }
 html.rt-tv body.roots { font-size: 22px; cursor: none; }
 html.rt-tv .rt-main { max-width: 1400px; }
 html.rt-tv :focus { outline: 4px solid #E8B04B; outline-offset: 3px; }
+
+/* Αρχική Roots: φωτογραφία καλντέρας, ευδιάκριτα κουμπιά και σε σκούρο θέμα. */
+.rt-hero.photo { background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.6)), url("../img/brand/cat-santorini.jpg") center / cover; min-height: 170px; display: flex; flex-direction: column; justify-content: flex-end; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.rt-actions .btn { font-weight: 700; }
+.rt-actions .btn.primary { background: #C5AF73; border-color: #C5AF73; color: #1A1A18; box-shadow: 0 .4rem 1rem rgba(197,175,115,.35); }
+@media (prefers-color-scheme: dark) {
+  .rt-actions .btn:not(.primary) { background: #24303f; border-color: #3a4a5e; color: #fff; }
+}

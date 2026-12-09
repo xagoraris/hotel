@@ -47,3 +47,15 @@ body.tv .tb-item .img { width: 7rem; height: 5rem; }
 body.tv .tb-qty .btn { min-width: 2.6rem; }
 body.tv .tb-logo { height: 2.4rem; max-width: 9rem; }
 body.tv .tb-gallery .g { width: 22rem; }
+
+/* Σύνδεση τηλεόρασης: αριθμητικό πληκτρολόγιο */
+body.tv .tv-pad { max-width: 34rem; margin: 2vh auto; }
+body.tv .tv-pad h2 { margin: .2rem 0; }
+.tv-pad-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: .8rem 0; }
+.tv-pad-f { background: #fff; border: .15rem solid #d6dde5; border-radius: .7rem; padding: .4rem .6rem; text-align: center; font: inherit; color: inherit; }
+.tv-pad-f small { display: block; opacity: .7; font-size: .8rem; }
+.tv-pad-f b { display: block; font-size: 2rem; letter-spacing: .2em; font-family: ui-monospace, Menlo, Consolas, monospace; min-height: 2.6rem; }
+.tv-pad-f.on { border-color: var(--tb-ink, #16324F); box-shadow: 0 0 0 .15rem rgba(22,50,79,.15); }
+.tv-pad-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+body.tv .tv-pad-keys .btn { min-height: 3.2rem; font-size: 1.5rem; }
+body.tv .tv-pad-f:focus { outline: .22rem solid #E8B04B; outline-offset: .15rem; }

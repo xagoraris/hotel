@@ -217,8 +217,70 @@ async function renderLogin() {
 }
 
 // ---------------- Σύνδεση συσκευής ----------------
+// Τηλεόραση: αριθμητικό πληκτρολόγιο πάνω στην οθόνη (το πληκτρολόγιο της Samsung «κλέβει» τα βελάκια και κλείνει).
+let tvPairKeys = null;
+function renderTvPair() {
+  $("#hotel").textContent = "";
+  $("#room").textContent = "";
+  $("#back").classList.add("hidden");
+  const st = { room: "", pin: "", field: "room" };
+  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"];
+  $("#view").innerHTML = `
+  <div class="tb-card tb-pair tv-pad">
+    <h2>📺 ${t().pairTitle}</h2>
+    <p class="muted">${esc(t().pairText)}</p>
+    <div class="tv-pad-fields">
+      <button type="button" class="tv-pad-f" data-f="room"><small>${t().roomNo}</small><b id="pfRoom">&nbsp;</b></button>
+      <button type="button" class="tv-pad-f" data-f="pin"><small>${t().pin}</small><b id="pfPin">&nbsp;</b></button>
+    </div>
+    <div id="pfMsg"></div>
+    <div class="tv-pad-keys">${keys.map(k => `<button type="button" class="btn${k === "ok" ? " primary" : ""}" data-k="${k}">${k === "del" ? "⌫" : k === "ok" ? "OK" : k}</button>`).join("")}</div>
+  </div>`;
+  const show = () => {
+    $("#pfRoom").textContent = st.room || "\u00a0";
+    $("#pfPin").textContent = st.pin ? st.pin.replace(/./g, "•") : "\u00a0";
+    $$(".tv-pad-f").forEach(b => b.classList.toggle("on", b.dataset.f === st.field));
+  };
+  const msg = text => { $("#pfMsg").innerHTML = text ? `<div class="alert err">${esc(text)}</div>` : ""; };
+  let sending = false;
+  const press = async k => {
+    if (sending) return;
+    msg("");
+    if (/^[0-9]$/.test(k)) { if (st[st.field].length < (st.field === "pin" ? 8 : 6)) st[st.field] += k; }
+    else if (k === "del") st[st.field] = st[st.field].slice(0, -1);
+    else if (k === "ok") {
+      if (st.field === "room") { if (st.room) st.field = "pin"; }
+      else if (!st.room) st.field = "room";
+      else if (st.pin) {
+        sending = true; $("#pfMsg").innerHTML = `<p class="muted">…</p>`;
+        try {
+          token = must(await sb.rpc("screen_pair", { p_room: st.room, p_pin: st.pin }));
+          if (!token) throw new Error("ERR_PIN");
+          try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+          tvPairKeys = null; view = { name: "home" }; sending = false;
+          await load(); return;
+        } catch (e) { token = null; st.pin = ""; msg(errText(e)); }
+        sending = false;
+      }
+    }
+    show();
+  };
+  $$(".tv-pad-f").forEach(b => b.onclick = () => { st.field = b.dataset.f; show(); });
+  $$("[data-k]").forEach(b => b.onclick = () => press(b.dataset.k));
+  // Αριθμοί από το τηλεχειριστήριο / πληκτρολόγιο.
+  tvPairKeys = ev => {
+    const c = ev.keyCode;
+    if (c >= 48 && c <= 57) press(String(c - 48));
+    else if (c >= 96 && c <= 105) press(String(c - 96));
+  };
+  show();
+  setTimeout(() => { const b = $('[data-k="1"]'); if (b) b.focus(); }, 80);
+}
+document.addEventListener("keydown", ev => { if (tvPairKeys && !token) tvPairKeys(ev); });
+
 function renderPair(byCode) {
   if (MOBILE) return renderLogin();
+  if (TV && !byCode) return renderTvPair();
   $("#hotel").textContent = "";
   $("#room").textContent = "";
   $("#back").classList.add("hidden");

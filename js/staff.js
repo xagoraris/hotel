@@ -60,6 +60,7 @@ const ROUTES = {
   rooms:        { title: "Δωμάτια",      roles: ["admin"],                   render: viewRooms },
   tablet:       { title: "Tablet",       roles: ["admin"],                   render: viewTablet },
   channels:     { title: "Κανάλια",      roles: ["admin"],                   render: viewChannels },
+  hotelizer:    { title: "Hotelizer",    roles: ["admin"],                   render: viewHotelizer },
   roots:        { title: "Roots",        roles: ["admin"],                   render: viewRoots },
   stats:        { title: "Στατιστικά",   roles: ["admin"],                   render: viewStats },
   users:        { title: "Χρήστες",      roles: ["admin"],                   render: viewUsers },
@@ -1809,6 +1810,87 @@ async function channelCall(action, btn) {
     if (data && data.ok === false) throw new Error(data.error);
     return data;
   });
+}
+
+// ---------------- Εισαγωγή από Hotelizer (Excel) ----------------
+let xlsxLib = null;
+function loadXlsxLib() {
+  if (xlsxLib) return xlsxLib;
+  xlsxLib = new Promise((ok, bad) => {
+    const sc = document.createElement("script");
+    sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    sc.onload = () => ok(window.XLSX); sc.onerror = () => { xlsxLib = null; bad(new Error("Δεν φορτώθηκε η βιβλιοθήκη Excel. Έλεγξε τη σύνδεση.")); };
+    document.head.appendChild(sc);
+  });
+  return xlsxLib;
+}
+async function viewHotelizer(main) {
+  const last = await sb.from("reservations").select("id", { count: "exact", head: true }).eq("channel", "hotelizer");
+  main.innerHTML = `
+  <div class="page-head"><h1>Εισαγωγή από Hotelizer</h1></div>
+  <div class="cols">
+    <div class="card">
+      <h2>1. Εξαγωγή από το Hotelizer</h2>
+      <ol class="small">
+        <li>Hotelizer → <b>Reporting</b> → <b>Accommodations: Active</b>.</li>
+        <li>Διάλεξε διάστημα, π.χ. <b>από χθες έως το τέλος της σεζόν</b>.</li>
+        <li>Πάτα <b>Export</b> (Excel).</li>
+      </ol>
+      <p class="small muted">Κάνε το κάθε πρωί και μετά τις αφίξεις, ώστε να ενημερώνονται δωμάτια και check-in. Η ίδια κράτηση ενημερώνεται, δεν διπλασιάζεται.
+      Για να μπαίνει ο πελάτης με το QR πρέπει στο Hotelizer να έχει <b>δωμάτιο</b> και κατάσταση <b>In House</b>.</p>
+      <p class="small muted">Κρατήσεις από Hotelizer στην εφαρμογή: <b>${last.count || 0}</b></p>
+    </div>
+    <div class="card">
+      <h2>2. Εισαγωγή εδώ</h2>
+      <div class="field"><label>Αρχείο Excel από το Hotelizer</label><input type="file" id="hzFile" accept=".xlsx,.xls,.csv"></div>
+      <div id="hzPrev"></div>
+    </div>
+  </div>`;
+  let rows = null;
+  $("#hzFile").onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    const box = $("#hzPrev"); box.innerHTML = `<p class="muted">Ανάγνωση…</p>`;
+    try {
+      const XLSX = await loadXlsxLib();
+      const wb = XLSX.read(await f.arrayBuffer(), { cellDates: true });
+      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
+      rows = parseHotelizer(aoa);
+      const today = D.today(), yest = D.add(today, -1);
+      const active = rows.filter(r => r.departure >= yest);
+      const cnt = k => active.filter(r => r.status === k).length;
+      const withRoom = active.filter(r => r.room).length;
+      const inHouseNoRoom = active.filter(r => /in house/i.test(r.status) && !r.room).length;
+      const dates = rows.map(r => r.arrival).sort();
+      box.innerHTML = `
+        <table class="small"><tbody>
+          <tr><td>Γραμμές αρχείου</td><td class="num"><b>${rows.length}</b> (${esc(D.fmt(dates[0]))} – ${esc(D.fmt(dates[dates.length - 1]))})</td></tr>
+          <tr><td>Τρέχουσες / μελλοντικές διαμονές</td><td class="num"><b>${active.length}</b></td></tr>
+          <tr><td>— Confirmed</td><td class="num">${cnt("Confirmed")}</td></tr>
+          <tr><td>— In House</td><td class="num">${cnt("In House")}</td></tr>
+          <tr><td>— Με δωμάτιο</td><td class="num">${withRoom}</td></tr>
+          <tr><td>Παλιές (δεν εισάγονται)</td><td class="num">${rows.length - active.length}</td></tr>
+        </tbody></table>
+        ${inHouseNoRoom ? `<div class="alert err">${inHouseNoRoom} διαμονές «In House» δεν έχουν δωμάτιο στο Hotelizer. Θα περάσουν ως επιβεβαιωμένες χωρίς check-in, οπότε ο πελάτης δεν θα μπορεί να μπει με το QR. Βάλε δωμάτιο στο Hotelizer και ξανακάνε εισαγωγή.</div>` : ""}
+        <button class="btn primary" id="hzGo" ${rows.length ? "" : "disabled"}>Εισαγωγή</button>
+        <div id="hzRes"></div>`;
+      $("#hzGo").onclick = () => busy($("#hzGo"), async () => {
+        const res = $("#hzRes"); const tot = {}; let errs = [];
+        try {
+          for (let i = 0; i < rows.length; i += 400) {
+            res.innerHTML = `<p class="muted">${Math.min(i + 400, rows.length)} / ${rows.length}…</p>`;
+            const r = must(await sb.rpc("admin_import_hotelizer", { p_rows: rows.slice(i, i + 400) }));
+            Object.keys(r).forEach(k => { if (k === "error_list") errs = errs.concat(r[k]); else tot[k] = (tot[k] || 0) + r[k]; });
+          }
+          res.innerHTML = `<div class="alert ${tot.errors ? "err" : "ok"}" style="margin-top:1rem">
+            Νέες: <b>${tot.inserted}</b> · Ενημερώθηκαν: <b>${tot.updated}</b> · Χωρίς αλλαγή: ${tot.unchanged} · Παλιές: ${tot.old}
+            ${tot.rooms_created ? ` · Νέα δωμάτια: ${tot.rooms_created}` : ""}${tot.types_created ? ` · Νέοι τύποι δωματίων: ${tot.types_created}` : ""}
+            ${tot.no_room ? ` · Χωρίς δωμάτιο (check-in/out): ${tot.no_room}` : ""}${tot.errors ? ` · Σφάλματα: ${tot.errors}` : ""}</div>
+            ${errs.length ? `<ul class="small">${errs.slice(0, 30).map(e => `<li><b>${esc(e.row)}</b>: ${esc(e.error)}</li>`).join("")}</ul>` : ""}`;
+          await loadBase();
+        } catch (e) { fail(e); res.innerHTML = ""; }
+      });
+    } catch (e) { box.innerHTML = `<div class="alert err">${esc(e.message || e)}</div>`; }
+  };
 }
 
 async function viewChannels(main) {

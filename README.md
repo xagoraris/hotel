@@ -188,3 +188,10 @@ window.HOTEL_CONFIG = {
 - `roots.html`, `js/roots.js`, `js/roots-ar.js`, `css/roots.css`: πολιτιστικός οδηγός και AR· `supabase/seed/`: αρχικό περιεχόμενο Roots
 - `supabase/migrations/`: η ίδια δομή, χωρισμένη ανά αλλαγή (ιστορικό)
 - `supabase/functions/channel-sync/`: συγχρονισμός με τον channel manager (Edge Function)
+
+## Εισαγωγή από Hotelizer
+
+Διαχείριση → **Hotelizer**: ανεβάζεις το Excel της αναφοράς «Accommodations: Active» του Hotelizer.
+Οι κρατήσεις (με δωμάτιο, κατάσταση In House / Checked Out) περνούν στην εφαρμογή· σε κάθε νέα εισαγωγή
+ενημερώνονται οι ίδιες κρατήσεις. Δωμάτια και τύποι δωματίων (με τον κωδικό του Hotelizer) δημιουργούνται αυτόματα.
+Ο πελάτης μπαίνει από το QR με οποιαδήποτε λέξη του ονόματός του (το Hotelizer δίνει ονοματεπώνυμο σε ένα πεδίο).

@@ -2,6 +2,10 @@
 <html lang="el">
 <head>
 <meta charset="UTF-8">
+<script>
+// Smart TV (Samsung Tizen, LG webOS κ.λπ.): πηγαίνει κατευθείαν στην οθόνη δωματίου.
+if (/Tizen|SMART-TV|SmartTV|Web0S|webOS|NetCast|HbbTV|BRAVIA/i.test(navigator.userAgent) && !/[?&]staff\b/.test(location.search)) location.replace("tv.html");
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Ξενοδοχείο · Διαχείριση</title>
 <meta name="theme-color" content="#1F4E79">

@@ -6,6 +6,9 @@ const TOKEN_KEY = MOBILE ? "hotel_guest_token" : "hotel_tablet_token";
 const QR_KEY = "hotel_guest_qr";
 const LANG_KEY = "hotel_tablet_lang";
 const TV = document.body.classList.contains("tv");   // έκδοση τηλεόρασης (tv.html): τηλεχειριστήριο αντί για αφή
+// Μέσα στην εφαρμογή Samsung (tizen-app): μόνο εκεί υπάρχει το κουμπί «Τηλεόραση», γιατί μόνο η εφαρμογή μπορεί να γυρίσει στα κανάλια.
+const TV_HOST = TV && window.parent !== window && /[?&]host=tizen\b/.test(location.search);
+function hostSend(cmd) { try { window.parent.postMessage({ hotel: cmd }, "*"); } catch (e) {} }
 const IDLE_MS = 120000;     // επιστροφή στην αρχική μετά από 2' αδράνειας
 const REFRESH_MS = 60000;   // ανανέωση δεδομένων (π.χ. νέος πελάτης μετά από check-in)
 
@@ -327,6 +330,9 @@ function renderHome() {
     <h1>${esc(g ? t().welcomeName(g.first_name) : t().welcome)}</h1>
     ${welcome ? `<p>${esc(welcome)}</p>` : ""}
   </div></section>
+  ${TV_HOST ? `<div class="tb-tiles tb-main-tiles">
+    <button class="tb-tile feature" data-watchtv><span class="ic">📺</span><span><b>${lang === "el" ? "Τηλεόραση" : "Watch TV"}</b><br><small>${lang === "el" ? "Δορυφορικά κανάλια" : "Satellite channels"}</small></span></button>
+  </div>` : ""}
   <div class="tb-row">
     ${h.wifi_name ? `<div class="tb-card"><h2>📶 ${t().wifi}</h2><dl class="tb-wifi"><dt>${t().network}</dt><dd>${esc(h.wifi_name)}</dd>${h.wifi_password ? `<dt>${t().password}</dt><dd>${esc(h.wifi_password)}</dd>` : ""}</dl></div>` : ""}
     <div class="tb-card"><h2>🛎️ ${t().stay}</h2>
@@ -353,6 +359,7 @@ function renderHome() {
   $$("[data-section]").forEach(b => b.onclick = () => go({ name: "section", id: Number(b.dataset.section) }));
   $$("[data-outlet]").forEach(b => b.onclick = () => go({ name: "outlet", id: Number(b.dataset.outlet) }));
   const rb = $("[data-roots]"); if (rb) rb.onclick = () => { location.href = "roots.html?from=room"; };
+  const wt = $("[data-watchtv]"); if (wt) wt.onclick = () => { hostSend("watchTv"); };
   const r = $("[data-requests]"); if (r) r.onclick = () => go({ name: "requests" });
 }
 
@@ -564,6 +571,10 @@ function renderOutlet() {
   $("#view").innerHTML = `<div class="tb-page tb-menu">
     <h1>${esc(o.icon || "🍽️")} ${esc(L(o, "name"))}</h1>
     ${L(o, "description") || L(o, "hours") ? `<p class="muted" style="margin-top:-.5rem">${esc([L(o, "description"), L(o, "hours") ? "🕒 " + L(o, "hours") : ""].filter(Boolean).join(" · "))}</p>` : ""}
+    ${tableSvc() ? `<div class="tb-choice">
+      ${canOrder ? `<button type="button" class="tb-tile feature" data-choose="room"><span class="ic">🛎️</span><span><b>${lang === "el" ? "Room service" : "Room service"}</b><br><small>${lang === "el" ? "Παραγγελία στο δωμάτιο" : "Order to your room"}</small></span></button>` : ""}
+      <button type="button" class="tb-tile feature" data-choose="table"><span class="ic">🍽️</span><span><b>${lang === "el" ? "Τραπέζι στο εστιατόριο" : "Table at the restaurant"}</b><br><small>${lang === "el" ? "Κράτηση για φαγητό στο εστιατόριο" : "Book a table to dine in"}</small></span></button>
+    </div>` : ""}
     ${!data.guest ? `<div class="tb-note">${esc(td().noGuest)}</div>` : !o.accepts_orders ? `<div class="tb-note">${esc(td().closed)}</div>` : ""}
     <details class="tb-card tb-avoid"${avoid.size ? " open" : ""}><summary><b>${esc(td().avoid)}</b>${avoid.size ? ` (${avoid.size})` : ""}</summary>
       <p class="muted small">${esc(td().avoidHint)}</p>
@@ -600,7 +611,11 @@ function renderOutlet() {
   $$("[data-inc]").forEach(b => b.onclick = () => { const id = Number(b.dataset.inc); if (setQty(o, id, qtyOf(id) + 1)) { renderOutlet(); keepFocus(`[data-inc="${id}"]`); } });
   $$("[data-dec]").forEach(b => b.onclick = () => { const id = Number(b.dataset.dec); if (setQty(o, id, qtyOf(id) - 1)) { renderOutlet(); keepFocus(`[data-dec="${id}"]`) || keepFocus(`[data-inc="${id}"]`); } });
   const tc = $("#toCart"); if (tc) tc.onclick = () => go({ name: "cart", outlet: o.id });
+  const ct = $('[data-choose="table"]'); if (ct) ct.onclick = () => go({ name: "service", id: tableSvc().id, from: { name: "outlet", id: o.id } });
+  const cr = $('[data-choose="room"]'); if (cr) cr.onclick = () => { const f = $(".tb-items button, .tb-avoid summary"); const h = $(".tb-menu .tb-h"); if (h) h.scrollIntoView({ block: "start" }); if (f) f.focus(); };
 }
+// Υπηρεσία «κράτηση τραπεζιού» (είδος restaurant), αν υπάρχει.
+function tableSvc() { return (data.services || []).find(s => s.kind === "restaurant") || null; }
 
 function renderCart() {
   const o = outletById(view.outlet);

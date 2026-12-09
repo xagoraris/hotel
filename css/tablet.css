@@ -148,3 +148,7 @@ body.mobile .tb-items { padding: .2rem .9rem; }
 body.mobile .tb-logo { height: 34px; max-width: 110px; }
 .tb-gallery { display: flex; gap: .8rem; overflow-x: auto; margin-bottom: 1rem; padding-bottom: .3rem; scroll-snap-type: x mandatory; }
 .tb-gallery .g { flex: none; width: min(70%, 360px); aspect-ratio: 4 / 3; border-radius: 14px; background: var(--surface-2) center / cover; scroll-snap-align: start; }
+
+/* Επιλογή room service / τραπέζι στο εστιατόριο */
+.tb-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .8rem; margin: .4rem 0 1rem; }
+.tb-main-tiles { margin-bottom: 1rem; }

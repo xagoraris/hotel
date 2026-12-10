@@ -82,8 +82,12 @@ try {
 // γιατί η αποθήκευση μέσα στο πλαίσιο δεν κρατιέται όταν κλείνει η τηλεόραση.
 if (TV_HOST) {
   const mt = /[#&]t=([^&]+)/.exec(location.hash);
-  if (mt) { token = decodeURIComponent(mt[1]); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  if (mt) token = decodeURIComponent(mt[1]);
 }
+// Μοναδικός κωδικός της τηλεόρασης (από την εφαρμογή Samsung): με αυτόν η TV ξαναβρίσκει μόνη της το δωμάτιό της.
+const DEVICE = TV_HOST ? (((/[#&]d=([^&]+)/.exec(location.hash) || [])[1]) ? decodeURIComponent(/[#&]d=([^&]+)/.exec(location.hash)[1]) : "") : "";
+let resumeTried = false;
+if (TV_HOST && location.hash) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
 let lang = (() => {
   try { const v = localStorage.getItem(LANG_KEY); if (v) return v; } catch (e) {}
   return MOBILE && /^el\b/i.test(navigator.language || "") ? "el" : "en";
@@ -144,6 +148,11 @@ function priceLabel(s) {
 
 // ---------------- Φόρτωση & πλοήγηση ----------------
 async function load() {
+  if (!token && DEVICE && !resumeTried) {
+    resumeTried = true;
+    try { token = must(await sb.rpc("screen_resume", { p_device: DEVICE })) || null; } catch (e) { token = null; }
+    if (token) { try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {} hostSend("token:" + token); }
+  }
   if (!token) return renderPair();
   try {
     data = must(await sb.rpc("tablet_home", { p_token: token }));
@@ -155,6 +164,7 @@ async function load() {
       try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
       if (TV_HOST) hostSend("token:");
       token = null;
+      if (DEVICE && !resumeTried) return load();
       return renderPair();
     }
     if (!data) { $("#view").innerHTML = `<div class="tb-big"><div class="ic">📶</div><p>${esc(errText(e))}</p></div>`; return; }
@@ -276,7 +286,7 @@ function renderTvPair() {
       else if (st.pin) {
         sending = true; $("#pfMsg").innerHTML = `<p class="muted">…</p>`;
         try {
-          token = must(await sb.rpc("screen_pair", { p_room: st.room, p_pin: st.pin }));
+          token = must(await (DEVICE ? sb.rpc("screen_pair_dev", { p_room: st.room, p_pin: st.pin, p_device: DEVICE }) : sb.rpc("screen_pair", { p_room: st.room, p_pin: st.pin })));
           if (!token) throw new Error("ERR_PIN");
           try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
           if (TV_HOST) hostSend("token:" + token);

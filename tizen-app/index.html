@@ -141,9 +141,29 @@ document.addEventListener("keydown", function (ev) {
     }
   } catch (e) { osdShow(e.message); }
 });
+// Εφαρμογές (YouTube, Netflix…): τις βρίσκουμε με το όνομα ανάμεσα στις εγκατεστημένες.
+var APP_MATCH = { youtube: /^youtube$|youtube(?!.*kids)/i, netflix: /netflix/i, prime: /prime video|amazon/i, disney: /disney/i, spotify: /spotify/i };
+var APP_IDS = { youtube: ["111299001912", "9Ur5IzDKqV.TizenYouTube"], netflix: ["3201907018807", "org.tizen.netflix-app", "11101200001"], prime: ["3201910019365", "evKhCgZelL.AmazonIgnitionLauncher2"], disney: ["3201901017640", "MCmYXNxgcu.DisneyPlus"], spotify: ["3201606009684", "rJeHak5zRg.Spotify"] };
+function openApp(k) {
+  var re = APP_MATCH[k], known = APP_IDS[k] || [];
+  var fail = function () { try { f.contentWindow.postMessage({ hotelHost: "appMissing", app: k }, "*"); } catch (e) {} };
+  try {
+    tizen.application.getAppsInfo(function (list) {
+      var ids = [];
+      for (var i = 0; i < list.length; i++) if (re && re.test(list[i].name || "")) ids.push(list[i].id);
+      launchFrom(ids.concat(known), 0, function (ok) { if (!ok) fail(); });
+    }, function () { launchFrom(known, 0, function (ok) { if (!ok) fail(); }); });
+  } catch (e) { launchFrom(known, 0, function (ok) { if (!ok) fail(); }); }
+}
+function launchFrom(ids, i, done) {
+  if (i >= ids.length) return done(false);
+  try { tizen.application.launch(ids[i], function () { done(true); }, function () { launchFrom(ids, i + 1, done); }); }
+  catch (e) { launchFrom(ids, i + 1, done); }
+}
 window.addEventListener("message", function (ev) {
   if ((ev.origin !== CLOUD && ev.origin !== LOCAL_SERVER) || !ev.data || typeof ev.data.hotel !== "string") return;
   if (ev.data.hotel === "watchTv") watchTv();
+  else if (ev.data.hotel.indexOf("app:") === 0) openApp(ev.data.hotel.slice(4));
   // Η σύνδεση της τηλεόρασης με το δωμάτιο φυλάγεται εδώ μόνιμα (επιβιώνει σβήσιμο/άναμμα).
   else if (ev.data.hotel.indexOf("token:") === 0) {
     var v = ev.data.hotel.slice(6);

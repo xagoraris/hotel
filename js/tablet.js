@@ -205,7 +205,7 @@ function render() {
   document.title = data.hotel.name || "Welcome";
   $("#back").classList.toggle("hidden", view.name === "home");
   const views = { home: renderHome, billing: renderBilling, info: renderInfo, group: renderGroup, section: renderSection, category: renderCategory, service: renderService, sent: renderSent, requests: renderRequests,
-    outlet: renderOutlet, cart: renderCart, ordered: renderOrdered };
+    outlet: renderOutlet, cart: renderCart, ordered: renderOrdered, apps: renderApps };
   (views[view.name] || renderHome)();
 }
 
@@ -428,6 +428,24 @@ function splitView(title, intro, items) {
   show(0);
 }
 
+// Εφαρμογές της τηλεόρασης: τις ανοίγει η εφαρμογή Samsung (tizen-app) με βάση το όνομα.
+const STREAM_APPS = [
+  { k: "youtube", n: "YouTube", icon: "▶️" },
+  { k: "netflix", n: "Netflix", icon: "🎬" },
+  { k: "prime", n: "Prime Video", icon: "📦" },
+  { k: "disney", n: "Disney+", icon: "✨" },
+  { k: "spotify", n: "Spotify", icon: "🎵" }
+];
+function renderApps() {
+  splitView(el_("Εφαρμογές", "Apps"),
+    el_("Συνδεθείτε με τον δικό σας λογαριασμό και μην ξεχάσετε να αποσυνδεθείτε πριν την αναχώρηση.", "Sign in with your own account and please remember to sign out before you leave."),
+    STREAM_APPS.map(a => ({ icon: a.icon, title: a.n, sub: el_("Άνοιγμα", "Open"), img: CAT_IMG.tv, go: () => hostSend("app:" + a.k) })));
+}
+window.addEventListener("message", ev => {
+  if (!TV_HOST || ev.source !== window.parent || !ev.data || typeof ev.data.hotelHost !== "string") return;
+  if (ev.data.hotelHost === "appMissing") toast(el_("Η εφαρμογή δεν είναι εγκατεστημένη σε αυτή την τηλεόραση.", "This app is not installed on this TV."), "err");
+});
+
 function renderHome() {
   const h = data.hotel, g = data.guest;
   const welcome = lang === "en" ? (h.welcome_en || h.welcome_el) : (h.welcome_el || h.welcome_en);
@@ -435,6 +453,7 @@ function renderHome() {
   const nReq = g ? data.requests.filter(r => r.status !== "cancelled").length + (data.orders || []).filter(o => o.status !== "cancelled").length : 0;
   const items = [];
   if (TV_HOST) items.push({ icon: "📺", title: el_("Δορυφορική τηλεόραση", "Satellite TV"), sub: el_("Κανάλια", "Channels"), img: CAT_IMG.tv, go: () => hostSend("watchTv") });
+  if (TV_HOST) items.push({ icon: "▶️", title: el_("Εφαρμογές", "Apps"), sub: "YouTube, Netflix, Prime Video, Disney+", img: CAT_IMG.tv, go: () => go({ name: "apps" }) });
   if (dining) items.push({ icon: "🍽️", title: el_("Εστιατόριο", "Restaurant"), sub: el_("Room service ή κράτηση για φαγητό", "Room service or book for dinner"), img: CAT_IMG.dining, go: () => go({ name: "group", g: "dining" }) });
   if (groupServices("book").length) items.push({ icon: GROUPS.book.icon, title: L(GROUPS.book, ""), sub: el_(GROUPS.book.subEl, GROUPS.book.subEn), img: CAT_IMG.book, go: () => go({ name: "group", g: "book" }) });
   if (groupServices("service").length) items.push({ icon: GROUPS.service.icon, title: L(GROUPS.service, ""), sub: el_(GROUPS.service.subEl, GROUPS.service.subEn), img: CAT_IMG.service, go: () => go({ name: "group", g: "service" }) });

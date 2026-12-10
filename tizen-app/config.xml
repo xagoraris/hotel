@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
-        id="http://hotel-azure-nu.vercel.app/tvapp" version="1.0.6" viewmodes="maximized">
+        id="http://hotel-azure-nu.vercel.app/tvapp" version="1.0.7" viewmodes="maximized">
   <tizen:application id="SplndrRoom.HotelRoom" package="SplndrRoom" required_version="2.3"/>
   <name>Splendour</name>
   <icon src="icon.png"/>

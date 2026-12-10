@@ -7,7 +7,17 @@ if (!/^https?:\/\//.test(HOTEL_CONFIG.url || "")) {
   });
   throw new Error("HOTEL_CONFIG not set");
 }
-const sb = supabase.createClient(HOTEL_CONFIG.url, HOTEL_CONFIG.key);
+// Μόνο η εφαρμογή προσωπικού χρειάζεται σύνδεση χρήστη. Οι οθόνες πελατών (τηλεόραση, tablet, κινητό)
+// δουλεύουν με token, οπότε δεν κρατάμε session ούτε χρησιμοποιούμε κλειδαριές του browser:
+// μέσα στην εφαρμογή της τηλεόρασης Samsung αυτές «κολλούσαν» και η οθόνη δεν φόρτωνε ποτέ.
+const STAFF_APP = !/\/(tv|tablet|room|roots|book)(\.html)?$/.test(location.pathname);
+const sb = STAFF_APP
+  ? supabase.createClient(HOTEL_CONFIG.url, HOTEL_CONFIG.key)
+  : supabase.createClient(HOTEL_CONFIG.url, HOTEL_CONFIG.key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false,
+              storage: { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} },
+              lock: function (name, timeout, fn) { return fn(); } }
+    });
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));

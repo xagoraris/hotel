@@ -27,6 +27,7 @@
       v.querySelector("small").textContent = String(msg || "").slice(0, 200);
     }
   }
+  window.addEventListener("unhandledrejection", function (e) { var r = e && e.reason; show("JS: " + ((r && (r.message || r.name)) || String(r))); });
   window.addEventListener("error", function (e) { show(e.message || (e.target && e.target.src ? "Δεν φορτώθηκε: " + e.target.src : "")); }, true);
   document.addEventListener("DOMContentLoaded", function () {
     var v = document.getElementById("view");

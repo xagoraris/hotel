@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
-        id="http://hotel-azure-nu.vercel.app/tvapp" version="1.0.1" viewmodes="maximized">
+        id="http://hotel-azure-nu.vercel.app/tvapp" version="1.0.2" viewmodes="maximized">
   <tizen:application id="SplndrRoom.HotelRoom" package="SplndrRoom" required_version="2.3"/>
   <name>Splendour</name>
   <icon src="icon.png"/>
@@ -13,5 +13,6 @@
   <tizen:setting pointing-device-support="disable" screen-orientation="landscape" context-menu="disable"
                  background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
   <tizen:metadata key="http://samsung.com/tv/metadata/floating.navigation" value="false"/>
+  <tizen:content-security-policy>default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; style-src * 'unsafe-inline'; script-src * 'unsafe-inline' 'unsafe-eval'; frame-src *</tizen:content-security-policy>
   <tizen:allow-navigation>hotel-azure-nu.vercel.app *.supabase.co</tizen:allow-navigation>
 </widget>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget>
-  <ver>1.0.0</ver>
-  <size>26350</size>
-  <widgetname>HotelRoom</widgetname>
+	<ver>1.0.0</ver>
+	<size>26350</size>
+	<widgetname>HotelRoom</widgetname>
+	<webtype>tizen</webtype>
 </widget>

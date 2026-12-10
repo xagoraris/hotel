@@ -63,43 +63,62 @@ setInterval(function () {
   });
 }, 60000);
 
-// «Δορυφορική τηλεόραση»: ανοίγουμε κατευθείαν την εφαρμογή Live TV της Samsung (κανάλια σε πλήρη οθόνη).
-var TV_APPS = ["org.tizen.tv-viewer", "com.samsung.tv.tv-viewer", "org.tizen.tvviewer", "com.samsung.tv.live-tv", "org.tizen.livetv"];
-var tvAppId = null;
-function findTvApp(cb) {
-  if (tvAppId) return cb(tvAppId);
-  try {
-    tizen.application.getAppsInfo(function (list) {
-      for (var i = 0; i < list.length && !tvAppId; i++) if (/tv-?viewer|live-?tv/i.test(list[i].id)) tvAppId = list[i].id;
-      cb(tvAppId);
-    }, function () { cb(null); });
-  } catch (e) { cb(null); }
+// «Δορυφορική τηλεόραση»: τα κανάλια παίζουν σε πλήρη οθόνη μέσα στην εφαρμογή μας (tvwindow).
+// CH+/CH−/αριθμοί αλλάζουν κανάλι, το «Πίσω» γυρίζει στο μενού του ξενοδοχείου.
+var tvOn = false, osd = null, osdTimer = null, numBuf = "", numTimer = null;
+var TV_KEYS = ["ChannelUp", "ChannelDown", "PreviousChannel", "ChannelList", "Info"];
+function osdShow(t) {
+  if (!osd) {
+    osd = document.createElement("div");
+    var o = osd.style; o.position = "fixed"; o.left = "60px"; o.top = "50px"; o.zIndex = "50"; o.padding = "14px 26px";
+    o.background = "rgba(20,20,20,.75)"; o.color = "#fff"; o.fontSize = "34px"; o.borderRadius = "14px"; o.display = "none";
+    document.body.appendChild(osd);
+  }
+  osd.textContent = t; osd.style.display = "block";
+  clearTimeout(osdTimer); osdTimer = setTimeout(function () { osd.style.display = "none"; }, 3500);
 }
-function launchFrom(ids, i, done) {
-  if (i >= ids.length) return done(false);
-  try {
-    tizen.application.launch(ids[i], function () { tvAppId = ids[i]; done(true); }, function () { launchFrom(ids, i + 1, done); });
-  } catch (e) { launchFrom(ids, i + 1, done); }
+function chInfo() {
+  try { var c = tizen.tvchannel.getCurrentChannel(); osdShow((c.major || "") + "  " + (c.channelName || "")); } catch (e) {}
 }
-function hideApp() {
-  try { var app = tizen.application.getCurrentApplication(); try { app.hide(); } catch (e) { app.exit(); } } catch (e) {}
-}
+function tuneCb() { return { onsuccess: chInfo, onnosignal: function () { osdShow("Χωρίς σήμα / No signal"); }, onprograminforeceived: function () {} }; }
 function watchTv() {
-  log("άνοιγμα καναλιών…");
-  findTvApp(function (id) {
-    var ids = id ? [id].concat(TV_APPS) : TV_APPS.slice();
-    launchFrom(ids, 0, function (ok) {
-      if (ok) return log("");
-      // Δοκιμαστική φάση: δείχνουμε τις εφαρμογές της TV για να βρούμε τη σωστή.
-      try { tizen.application.getAppsInfo(function (l) { var a = []; for (var i = 0; i < l.length; i++) if (/tv|live|source|channel/i.test(l[i].id)) a.push(l[i].id); log("Live TV δεν άνοιξε. Εφαρμογές: " + a.join(", ")); }, function (e) { log("Live TV δεν άνοιξε (" + (e && e.message) + ")"); }); }
-      catch (e) { log("Live TV δεν άνοιξε: " + e.message); }
-    });
-  });
+  log("");
+  for (var i = 0; i < TV_KEYS.length; i++) try { tizen.tvinputdevice.registerKey(TV_KEYS[i]); } catch (e) {}
+  try {
+    tizen.tvwindow.show(function () {
+      tvOn = true;
+      f.style.visibility = "hidden"; m.style.display = "none"; document.body.style.background = "transparent"; document.documentElement.style.background = "transparent";
+      window.focus(); chInfo();
+    }, function (e) { log("Τα κανάλια δεν άνοιξαν: " + (e && e.message)); }, ["0px", "0px", "100%", "100%"], "MAIN");
+  } catch (e) { log("Τα κανάλια δεν άνοιξαν: " + e.message); }
 }
+function closeTv() {
+  tvOn = false;
+  try { tizen.tvwindow.hide(function () {}, function () {}, "MAIN"); } catch (e) {}
+  for (var i = 0; i < TV_KEYS.length; i++) try { tizen.tvinputdevice.unregisterKey(TV_KEYS[i]); } catch (e) {}
+  document.body.style.background = "#222221"; f.style.visibility = "visible";
+  if (osd) osd.style.display = "none";
+  try { f.focus(); f.contentWindow.focus(); } catch (e) {}
+}
+document.addEventListener("keydown", function (ev) {
+  if (!tvOn) return;
+  var k = ev.keyCode, ch = tizen && tizen.tvchannel;
+  try {
+    if (k === 10009 || k === 8 || k === 27) { ev.preventDefault(); closeTv(); }                         // Πίσω
+    else if (k === 427 || k === 38) ch.tuneUp(tuneCb(), function () {}, "ALL");                          // CH+ / ▲
+    else if (k === 428 || k === 40) ch.tuneDown(tuneCb(), function () {}, "ALL");                        // CH− / ▼
+    else if (k === 457 || k === 13) chInfo();                                                             // Info / OK
+    else if ((k >= 48 && k <= 57) || (k >= 96 && k <= 105)) {
+      numBuf += String(k >= 96 ? k - 96 : k - 48); osdShow(numBuf + "-");
+      clearTimeout(numTimer);
+      numTimer = setTimeout(function () { var n = parseInt(numBuf, 10); numBuf = ""; ch.tune({ major: n }, tuneCb(), function () { osdShow(n + " ?"); }); }, 1500);
+    }
+  } catch (e) { osdShow(e.message); }
+});
 window.addEventListener("message", function (ev) {
   if ((ev.origin !== CLOUD && ev.origin !== LOCAL_SERVER) || !ev.data || typeof ev.data.hotel !== "string") return;
   if (ev.data.hotel === "watchTv") watchTv();
 });
-document.addEventListener("visibilitychange", function () { if (!document.hidden) try { f.contentWindow.focus(); } catch (e) {} });
+document.addEventListener("visibilitychange", function () { if (!document.hidden && !tvOn) try { f.contentWindow.focus(); } catch (e) {} });
 start();
 </script></body></html>

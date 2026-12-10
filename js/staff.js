@@ -1638,6 +1638,10 @@ async function viewTablet(main) {
   const tabletUrl = new URL("tablet.html", location.href).href;
   let pinSet = false;
   try { pinSet = must(await sb.rpc("admin_screen_pin_set")); } catch (e) { /* παλιά βάση: χωρίς PIN */ }
+  let tvs = [];
+  try { tvs = must(await sb.rpc("admin_screen_devices")) || []; } catch (e) { /* παλιά βάση: χωρίς μητρώο */ }
+  const fmtMac = m => { m = String(m || "").replace(/[^0-9a-f]/gi, "").toUpperCase(); return m.length === 12 ? m.match(/../g).join(":") : m; };
+  const roomOpts = sel => `<option value="">— χωρίς δωμάτιο —</option>` + S.rooms.filter(r => r.active).map(r => `<option value="${r.id}"${r.id === sel ? " selected" : ""}>${esc(r.number)}</option>`).join("");
   const ago = ts => {
     if (!ts) return "—";
     const min = Math.round((Date.now() - new Date(ts)) / 60000);
@@ -1674,6 +1678,24 @@ async function viewTablet(main) {
         <td class="num"><button class="btn sm" data-qr="${r.id}">QR</button> <button class="btn sm" data-pair="${r.id}">Κωδικός σύνδεσης</button>${paired ? ` <button class="btn sm danger" data-unpair="${r.id}">Αποσύνδεση</button>` : ""}</td></tr>`; }).join("")}
       </tbody></table></div>`}
     </div>
+  </div>
+  <div class="card" id="tvCard">
+    <div class="row"><h2 style="margin:0">Τηλεοράσεις</h2><span class="spacer"></span><span class="small muted">${tvs.length} συσκευές</span></div>
+    <p class="small muted">Κάθε τηλεόραση με την εφαρμογή Splendour εμφανίζεται εδώ μόνη της (MAC, IP, μοντέλο) μόλις ανοίξει. Διάλεξε δωμάτιο και μέσα σε λίγα δευτερόλεπτα η τηλεόραση μπαίνει στο δωμάτιο, χωρίς PIN.
+    Μπορείς και να την καταχωρίσεις από πριν με τη MAC της. Για να βρεις ποια είναι ποια, η τηλεόραση που δεν έχει δωμάτιο δείχνει τη MAC και την IP της στην οθόνη.</p>
+    ${tvs.length ? `<div class="table-wrap"><table><thead><tr><th>Δωμάτιο</th><th>MAC</th><th>IP</th><th>Μοντέλο</th><th>Τελευταία επαφή</th><th></th></tr></thead><tbody>
+      ${tvs.map(d => `<tr><td><select data-tvroom="${esc(d.id)}">${roomOpts(d.room_id)}</select></td>
+        <td class="mono small">${esc(fmtMac(d.mac) || "—")}${d.label ? `<div class="small muted">${esc(d.label)}</div>` : ""}</td>
+        <td class="mono small">${esc(d.ip || "—")}</td><td class="small">${esc(d.model || "")}</td>
+        <td class="small">${d.pending ? `<span class="badge b-gray">Αναμονή πρώτης σύνδεσης</span>` : ago(d.last_seen)}</td>
+        <td class="num"><button class="btn sm danger" data-tvdel="${esc(d.id)}">Διαγραφή</button></td></tr>`).join("")}
+    </tbody></table></div>` : `<div class="empty">Καμία τηλεόραση ακόμα.</div>`}
+    <form class="row" id="tvAdd" style="align-items:flex-end;margin-top:1rem">
+      <div class="field" style="margin:0"><label>MAC τηλεόρασης</label><input name="mac" placeholder="64:1C:AE:12:34:56" autocomplete="off" required></div>
+      <div class="field" style="margin:0"><label>Δωμάτιο</label><select name="room" required>${roomOpts(null)}</select></div>
+      <div class="field" style="margin:0"><label>Σημείωση</label><input name="label" placeholder="π.χ. σαλόνι"></div>
+      <button class="btn sm">Προκαταχώριση</button>
+    </form>
   </div>
   <div class="card">
     <div class="row"><h2 style="margin:0">QR δωματίων (κινητό πελάτη)</h2><span class="spacer"></span><button class="btn primary sm" id="printQr" ${S.rooms.some(r => r.active) ? "" : "disabled"}>Εκτύπωση όλων</button></div>
@@ -1752,6 +1774,25 @@ async function viewTablet(main) {
       catch (e) { fail(e); }
     });
   });
+  $$("[data-tvroom]", main).forEach(sel => sel.onchange = () => busy(sel, async () => {
+    try {
+      must(await sb.rpc("admin_screen_assign", { p_id: sel.dataset.tvroom, p_room: sel.value ? Number(sel.value) : null }));
+      toast(sel.value ? `Η τηλεόραση πάει στο δωμάτιο ${roomById(Number(sel.value)).number}. Θα αλλάξει μόνη της σε λίγα δευτερόλεπτα ή στο επόμενο άνοιγμα.` : "Η τηλεόραση βγήκε από το δωμάτιο.");
+      refresh();
+    } catch (e) { fail(e); refresh(); }
+  }));
+  $$("[data-tvdel]", main).forEach(b => b.onclick = () => {
+    if (!confirm("Διαγραφή της τηλεόρασης από τη λίστα; Αν ανοίξει ξανά η εφαρμογή θα εμφανιστεί πάλι, χωρίς δωμάτιο.")) return;
+    busy(b, async () => { try { must(await sb.rpc("admin_screen_remove", { p_id: b.dataset.tvdel })); toast("Διαγράφηκε."); refresh(); } catch (e) { fail(e); } });
+  });
+  $("#tvAdd").onsubmit = ev => {
+    ev.preventDefault();
+    return busy($("button", ev.target), async () => {
+      const f = formData(ev.target);
+      try { must(await sb.rpc("admin_screen_add", { p_mac: f.mac, p_room: Number(f.room), p_label: f.label || null })); toast("Καταχωρίστηκε. Μόλις ανοίξει η τηλεόραση μπαίνει κατευθείαν στο δωμάτιο."); refresh(); }
+      catch (e) { fail(e); }
+    });
+  };
   $("#addSvc").onclick = () => editService(null);
   $("#addSec").onclick = () => editSection(null);
   $$("[data-svc]", main).forEach(tr => tr.onclick = () => editService(services.find(v => v.id === Number(tr.dataset.svc))));

@@ -47,11 +47,24 @@ function deviceId() {
   if (!DEV) try { DEV = localStorage.getItem("splendour_dev") || ""; if (!DEV) { DEV = "R" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem("splendour_dev", DEV); } } catch (e) {}
   return DEV;
 }
+// MAC / IP / μοντέλο: εμφανίζονται στη διαχείριση για να αντιστοιχίσει η ρεσεψιόν την TV σε δωμάτιο.
+var NET = { mac: "", ip: "", model: "" };
+function netInfo() {
+  try { NET.mac = NET.mac || webapis.network.getMac() || ""; } catch (e) {}
+  try { NET.ip = webapis.network.getIp() || NET.ip; } catch (e) {}
+  try { NET.model = NET.model || webapis.productinfo.getRealModel() || webapis.productinfo.getModel() || ""; } catch (e) {}
+  return NET;
+}
+try {
+  var sysNet = function (p) { tizen.systeminfo.getPropertyValue(p, function (v) { if (v && v.macAddress && !NET.mac) NET.mac = v.macAddress; if (v && v.ipAddress && !NET.ip) NET.ip = v.ipAddress; }, function () {}); };
+  sysNet("ETHERNET_NETWORK"); sysNet("WIFI_NETWORK");
+} catch (e) {}
 function load(base) {
   site = base; fails = 0; log("φόρτωση " + base);
   f.onload = function () { f.style.display = "block"; m.style.display = "none"; log(""); try { f.focus(); f.contentWindow.focus(); } catch (e) {} };
   var tk = ""; try { tk = localStorage.getItem("splendour_room_token") || ""; } catch (e) {}
   var h = []; if (deviceId()) h.push("d=" + encodeURIComponent(deviceId())); if (tk) h.push("t=" + encodeURIComponent(tk));
+  var nf = netInfo(); if (nf.mac) h.push("m=" + encodeURIComponent(nf.mac)); if (nf.ip) h.push("i=" + encodeURIComponent(nf.ip)); if (nf.model) h.push("mo=" + encodeURIComponent(nf.model));
   f.src = base + "/tv.html?host=tizen" + (h.length ? "#" + h.join("&") : "");
 }
 function start() {

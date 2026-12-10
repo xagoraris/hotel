@@ -85,8 +85,23 @@ if (TV_HOST) {
   if (mt) token = decodeURIComponent(mt[1]);
 }
 // Μοναδικός κωδικός της τηλεόρασης (από την εφαρμογή Samsung): με αυτόν η TV ξαναβρίσκει μόνη της το δωμάτιό της.
-const DEVICE = TV_HOST ? (((/[#&]d=([^&]+)/.exec(location.hash) || [])[1]) ? decodeURIComponent(/[#&]d=([^&]+)/.exec(location.hash)[1]) : "") : "";
-let resumeTried = false;
+function hashParam(k) { const m = new RegExp("[#&]" + k + "=([^&]*)").exec(location.hash); return m ? decodeURIComponent(m[1]) : ""; }
+const DEVICE = TV_HOST ? hashParam("d") : "";
+const DEV_INFO = { mac: TV_HOST ? hashParam("m") : "", ip: TV_HOST ? hashParam("i") : "", model: TV_HOST ? hashParam("mo") : "" };
+if (DEVICE) token = null;   // η τηλεόραση παίρνει πάντα φρέσκο token από το μητρώο (αντιστοίχιση από τη διαχείριση)
+let resumeTried = false, helloTimer = null, reHello = false;
+// Ρωτάμε το μητρώο: σε ποιο δωμάτιο ανήκει αυτή η τηλεόραση;
+async function screenHello() {
+  try {
+    const r = must(await sb.rpc("screen_hello", { p_device: DEVICE, p_mac: DEV_INFO.mac || null, p_ip: DEV_INFO.ip || null, p_model: DEV_INFO.model || null }));
+    if (r && r.assigned && r.token) return r.token;
+    if (r && r.mac && !DEV_INFO.mac) DEV_INFO.mac = r.mac;
+  } catch (e) {
+    // παλιά βάση χωρίς μητρώο
+    try { return must(await sb.rpc("screen_resume", { p_device: DEVICE })) || null; } catch (e2) {}
+  }
+  return null;
+}
 if (TV_HOST && location.hash) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
 let lang = (() => {
   try { const v = localStorage.getItem(LANG_KEY); if (v) return v; } catch (e) {}
@@ -150,7 +165,7 @@ function priceLabel(s) {
 async function load() {
   if (!token && DEVICE && !resumeTried) {
     resumeTried = true;
-    try { token = must(await sb.rpc("screen_resume", { p_device: DEVICE })) || null; } catch (e) { token = null; }
+    token = await screenHello();
     if (token) { try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {} hostSend("token:" + token); }
   }
   if (!token) return renderPair();
@@ -164,7 +179,7 @@ async function load() {
       try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
       if (TV_HOST) hostSend("token:");
       token = null;
-      if (DEVICE && !resumeTried) return load();
+      if (DEVICE && !reHello) { reHello = true; resumeTried = false; return load(); }
       return renderPair();
     }
     if (!data) { $("#view").innerHTML = `<div class="tb-big"><div class="ic">📶</div><p>${esc(errText(e))}</p></div>`; return; }
@@ -266,6 +281,7 @@ function renderTvPair() {
       <button type="button" class="tv-pad-f" data-f="pin"><small>${t().pin}</small><b id="pfPin">&nbsp;</b></button>
     </div>
     <div id="pfMsg"></div>
+    ${DEVICE ? `<p class="small muted" id="pfDev">${esc(el_("Ή αντιστοιχίστε την από τη διαχείριση (Tablet → Τηλεοράσεις)", "Or assign it from the management app (Tablet → TVs)"))}<br>MAC <b>${esc(fmtMac(DEV_INFO.mac) || "—")}</b> · IP <b>${esc(DEV_INFO.ip || "—")}</b></p>` : ""}
     <div class="tv-pad-keys">${keys.map(k => `<button type="button" class="btn${k === "ok" ? " primary" : ""}" data-k="${k}">${k === "del" ? "⌫" : k === "ok" ? "OK" : k}</button>`).join("")}</div>
   </div>`;
   const show = () => {
@@ -308,7 +324,15 @@ function renderTvPair() {
   };
   show();
   setTimeout(() => { const b = $('[data-k="1"]'); if (b) b.focus(); }, 80);
+  // Μόλις η ρεσεψιόν την αντιστοιχίσει σε δωμάτιο, η τηλεόραση μπαίνει μόνη της.
+  clearInterval(helloTimer);
+  if (DEVICE) helloTimer = setInterval(async () => {
+    if (token || sending) return clearInterval(helloTimer);
+    const tk = await screenHello();
+    if (tk && !token) { clearInterval(helloTimer); token = tk; try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {} hostSend("token:" + token); tvPairKeys = null; view = { name: "home" }; await load(); }
+  }, 15000);
 }
+function fmtMac(m) { m = String(m || "").replace(/[^0-9a-f]/gi, "").toUpperCase(); return m.length === 12 ? m.match(/../g).join(":") : m; }
 document.addEventListener("keydown", ev => { if (tvPairKeys && !token) tvPairKeys(ev); });
 
 function renderPair(byCode) {

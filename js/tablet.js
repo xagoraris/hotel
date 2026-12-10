@@ -8,6 +8,7 @@ const LANG_KEY = "hotel_tablet_lang";
 const TV = document.body.classList.contains("tv");   // έκδοση τηλεόρασης (tv.html): τηλεχειριστήριο αντί για αφή
 // Μέσα στην εφαρμογή Samsung (tizen-app): μόνο εκεί υπάρχει το κουμπί «Τηλεόραση», γιατί μόνο η εφαρμογή μπορεί να γυρίσει στα κανάλια.
 const TV_HOST = TV && window.parent !== window && /[?&]host=tizen\b/.test(location.search);
+let hostSynced = false;
 function hostSend(cmd) { try { window.parent.postMessage({ hotel: cmd }, "*"); } catch (e) {} }
 const IDLE_MS = 120000;     // επιστροφή στην αρχική μετά από 2' αδράνειας
 const REFRESH_MS = 60000;   // ανανέωση δεδομένων (π.χ. νέος πελάτης μετά από check-in)
@@ -77,6 +78,12 @@ try {
   // Κινητό: άλλο QR (άλλο δωμάτιο/ξενοδοχείο) σημαίνει νέα επιβεβαίωση.
   if (MOBILE && QR && localStorage.getItem(QR_KEY) !== QR) { token = null; localStorage.removeItem(TOKEN_KEY); }
 } catch (e) {}
+// Εφαρμογή Samsung: το token το φυλάει η ίδια η εφαρμογή (μόνιμα) και μας το δίνει στο #t=…,
+// γιατί η αποθήκευση μέσα στο πλαίσιο δεν κρατιέται όταν κλείνει η τηλεόραση.
+if (TV_HOST) {
+  const mt = /[#&]t=([^&]+)/.exec(location.hash);
+  if (mt) { token = decodeURIComponent(mt[1]); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+}
 let lang = (() => {
   try { const v = localStorage.getItem(LANG_KEY); if (v) return v; } catch (e) {}
   return MOBILE && /^el\b/i.test(navigator.language || "") ? "el" : "en";
@@ -141,10 +148,12 @@ async function load() {
   try {
     data = must(await sb.rpc("tablet_home", { p_token: token }));
     applyBrand(data.hotel);
+    if (TV_HOST && !hostSynced) { hostSynced = true; hostSend("token:" + token); }
     if (openDay !== D.today()) { openDay = D.today(); track("open"); }
   } catch (e) {
     if ((e.message || "") === "ERR_TABLET") {
       try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      if (TV_HOST) hostSend("token:");
       token = null;
       return renderPair();
     }
@@ -270,6 +279,7 @@ function renderTvPair() {
           token = must(await sb.rpc("screen_pair", { p_room: st.room, p_pin: st.pin }));
           if (!token) throw new Error("ERR_PIN");
           try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+          if (TV_HOST) hostSend("token:" + token);
           tvPairKeys = null; view = { name: "home" }; sending = false;
           await load(); return;
         } catch (e) { token = null; st.pin = ""; msg(errText(e)); }

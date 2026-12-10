@@ -39,7 +39,8 @@ function ping(base, cb) {
 function load(base) {
   site = base; fails = 0; log("φόρτωση " + base);
   f.onload = function () { f.style.display = "block"; m.style.display = "none"; log(""); try { f.focus(); f.contentWindow.focus(); } catch (e) {} };
-  f.src = base + "/tv.html?host=tizen";
+  var tk = ""; try { tk = localStorage.getItem("splendour_room_token") || ""; } catch (e) {}
+  f.src = base + "/tv.html?host=tizen" + (tk ? "#t=" + encodeURIComponent(tk) : "");
 }
 function start() {
   m.style.display = "flex"; m.textContent = "…";
@@ -118,6 +119,11 @@ document.addEventListener("keydown", function (ev) {
 window.addEventListener("message", function (ev) {
   if ((ev.origin !== CLOUD && ev.origin !== LOCAL_SERVER) || !ev.data || typeof ev.data.hotel !== "string") return;
   if (ev.data.hotel === "watchTv") watchTv();
+  // Η σύνδεση της τηλεόρασης με το δωμάτιο φυλάγεται εδώ μόνιμα (επιβιώνει σβήσιμο/άναμμα).
+  else if (ev.data.hotel.indexOf("token:") === 0) {
+    var v = ev.data.hotel.slice(6);
+    try { if (v) localStorage.setItem("splendour_room_token", v); else localStorage.removeItem("splendour_room_token"); } catch (e) {}
+  }
 });
 document.addEventListener("visibilitychange", function () { if (!document.hidden && !tvOn) try { f.contentWindow.focus(); } catch (e) {} });
 start();

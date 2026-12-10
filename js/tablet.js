@@ -436,15 +436,28 @@ const STREAM_APPS = [
   { k: "disney", n: "Disney+", icon: "✨" },
   { k: "spotify", n: "Spotify", icon: "🎵" }
 ];
+let tvApps = null;   // οι εφαρμογές που βρήκε η τηλεόραση, με τα δικά της εικονίδια
 function renderApps() {
+  const list = tvApps || STREAM_APPS.map(a => ({ k: a.k, name: a.n, icon: "" }));
+  const okIcon = u => typeof u === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(u);
   splitView(el_("Εφαρμογές", "Apps"),
     el_("Συνδεθείτε με τον δικό σας λογαριασμό και μην ξεχάσετε να αποσυνδεθείτε πριν την αναχώρηση.", "Sign in with your own account and please remember to sign out before you leave."),
-    STREAM_APPS.map(a => ({ icon: a.icon, title: a.n, sub: el_("Άνοιγμα", "Open"), img: CAT_IMG.tv, go: () => hostSend("app:" + a.k) })));
+    list.map(a => {
+      const def = STREAM_APPS.find(x => x.k === a.k) || {};
+      return { icon: okIcon(a.icon) ? `<img class="tb-appic" src="${a.icon}" alt="">` : (def.icon || "▶️"), title: def.n || a.name, sub: el_("Άνοιγμα", "Open"),
+        img: CAT_IMG.tv, go: () => hostSend("app:" + a.k) };
+    }));
+  if (tvApps && !tvApps.length) $(".tb-list").insertAdjacentHTML("beforeend", `<div class="tb-note">${esc(el_("Δεν υπάρχουν εφαρμογές σε αυτή την τηλεόραση.", "No apps on this TV."))}</div>`);
 }
 window.addEventListener("message", ev => {
   if (!TV_HOST || ev.source !== window.parent || !ev.data || typeof ev.data.hotelHost !== "string") return;
   if (ev.data.hotelHost === "appMissing") toast(el_("Η εφαρμογή δεν είναι εγκατεστημένη σε αυτή την τηλεόραση.", "This app is not installed on this TV."), "err");
+  if (ev.data.hotelHost === "apps" && Array.isArray(ev.data.list)) {
+    tvApps = ev.data.list.filter(a => a && STREAM_APPS.some(x => x.k === a.k)).slice(0, 8);
+    if (view && view.name === "apps") renderApps();
+  }
 });
+if (TV_HOST) setTimeout(() => hostSend("apps:list"), 1500);
 
 function renderHome() {
   const h = data.hotel, g = data.guest;

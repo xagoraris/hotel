@@ -74,3 +74,4 @@ body.tv .tb-li .ic { font-size: 1.5rem; }
 body.tv .tb-split-h { font-size: 2rem; margin-top: 0; }
 body.tv .tb-split-p { font-size: .85rem; margin-bottom: .4rem; }
 body.tv .tb-gallery .g { height: 270px; } /* παλιές TV: χωρίς aspect-ratio */
+.tb-li .ic .tb-appic { width: 1.9em; height: 1.9em; object-fit: contain; border-radius: .35em; display: block; }

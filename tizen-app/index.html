@@ -155,6 +155,40 @@ function openApp(k) {
     }, function () { launchFrom(known, 0, function (ok) { if (!ok) fail(); }); });
   } catch (e) { launchFrom(known, 0, function (ok) { if (!ok) fail(); }); }
 }
+// Λίστα με τις εφαρμογές που υπάρχουν στην τηλεόραση, με τα δικά τους εικονίδια (από την ίδια την TV).
+var APP_ORDER = ["youtube", "netflix", "prime", "disney", "spotify"], iconCache = {};
+function iconData(path, cb) {
+  if (!path) return cb("");
+  if (iconCache[path] !== undefined) return cb(iconCache[path]);
+  var im = new Image(), done = false;
+  var fin = function (v) { if (!done) { done = true; iconCache[path] = v; cb(v); } };
+  im.onload = function () {
+    try {
+      var c = document.createElement("canvas"), w = Math.min(im.naturalWidth || 256, 256), h = Math.round(w * (im.naturalHeight || 256) / (im.naturalWidth || 256));
+      c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); fin(c.toDataURL("image/png"));
+    } catch (e) { fin(""); }
+  };
+  im.onerror = function () { fin(""); };
+  setTimeout(function () { fin(""); }, 3000);
+  im.src = /^[a-z]+:/i.test(path) ? path : "file://" + path;
+}
+function listApps() {
+  var send = function (out) { try { f.contentWindow.postMessage({ hotelHost: "apps", list: out }, "*"); } catch (e) {} };
+  try {
+    tizen.application.getAppsInfo(function (list) {
+      var found = [];
+      for (var j = 0; j < APP_ORDER.length; j++) {
+        var k = APP_ORDER[j];
+        for (var i = 0; i < list.length; i++) if (APP_MATCH[k].test(list[i].name || "")) { found.push({ k: k, name: list[i].name, icon: list[i].iconPath }); break; }
+      }
+      var n = found.length, out = [];
+      if (!n) return send([]);
+      for (var x = 0; x < found.length; x++) (function (a) {
+        iconData(a.icon, function (d) { out.push({ k: a.k, name: a.name, icon: d }); if (out.length === n) { out.sort(function (p, q) { return APP_ORDER.indexOf(p.k) - APP_ORDER.indexOf(q.k); }); send(out); } });
+      })(found[x]);
+    }, function () { send(null); });
+  } catch (e) { send(null); }
+}
 function launchFrom(ids, i, done) {
   if (i >= ids.length) return done(false);
   try { tizen.application.launch(ids[i], function () { done(true); }, function () { launchFrom(ids, i + 1, done); }); }
@@ -164,6 +198,7 @@ window.addEventListener("message", function (ev) {
   if ((ev.origin !== CLOUD && ev.origin !== LOCAL_SERVER) || !ev.data || typeof ev.data.hotel !== "string") return;
   if (ev.data.hotel === "watchTv") watchTv();
   else if (ev.data.hotel.indexOf("app:") === 0) openApp(ev.data.hotel.slice(4));
+  else if (ev.data.hotel === "apps:list") listApps();
   // Η σύνδεση της τηλεόρασης με το δωμάτιο φυλάγεται εδώ μόνιμα (επιβιώνει σβήσιμο/άναμμα).
   else if (ev.data.hotel.indexOf("token:") === 0) {
     var v = ev.data.hotel.slice(6);

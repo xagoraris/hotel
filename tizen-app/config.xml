@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
-        id="http://hotel-azure-nu.vercel.app/tvapp" version="1.0.2" viewmodes="maximized">
+        id="http://hotel-azure-nu.vercel.app/tvapp" version="1.0.3" viewmodes="maximized">
   <tizen:application id="SplndrRoom.HotelRoom" package="SplndrRoom" required_version="2.3"/>
   <name>Splendour</name>
   <icon src="icon.png"/>
@@ -8,6 +8,8 @@
   <access origin="*" subdomains="true"/>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.info"/>
   <tizen:profile name="tv-samsung"/>
   <!-- Χωρίς κέρσορα: τα βελάκια μετακινούν την επιλογή. -->
   <tizen:setting pointing-device-support="disable" screen-orientation="landscape" context-menu="disable"

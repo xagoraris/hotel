@@ -23,6 +23,7 @@ function fit() {
   ms.lineHeight = H + "px"; ms.textAlign = "center"; ms.color = "#fff"; ms.fontSize = "32px";
 }
 fit(); window.addEventListener("resize", fit);
+try { var ds = dbg.style; ds.position = "fixed"; ds.zIndex = "99"; ds.left = "20px"; ds.bottom = "14px"; ds.right = "20px"; ds.color = "#fff"; ds.fontSize = "20px"; ds.textShadow = "0 1px 3px #000"; } catch (e) {}
 function log(t){ try { dbg.textContent = t; } catch (e) {} }
 try { tizen.tvinputdevice.registerKeyBatch(["0","1","2","3","4","5","6","7","8","9"]); } catch (e) {}
 
@@ -62,8 +63,38 @@ setInterval(function () {
   });
 }, 60000);
 
-function watchTv() {
+// «Δορυφορική τηλεόραση»: ανοίγουμε κατευθείαν την εφαρμογή Live TV της Samsung (κανάλια σε πλήρη οθόνη).
+var TV_APPS = ["org.tizen.tv-viewer", "com.samsung.tv.tv-viewer", "org.tizen.tvviewer", "com.samsung.tv.live-tv", "org.tizen.livetv"];
+var tvAppId = null;
+function findTvApp(cb) {
+  if (tvAppId) return cb(tvAppId);
+  try {
+    tizen.application.getAppsInfo(function (list) {
+      for (var i = 0; i < list.length && !tvAppId; i++) if (/tv-?viewer|live-?tv/i.test(list[i].id)) tvAppId = list[i].id;
+      cb(tvAppId);
+    }, function () { cb(null); });
+  } catch (e) { cb(null); }
+}
+function launchFrom(ids, i, done) {
+  if (i >= ids.length) return done(false);
+  try {
+    tizen.application.launch(ids[i], function () { tvAppId = ids[i]; done(true); }, function () { launchFrom(ids, i + 1, done); });
+  } catch (e) { launchFrom(ids, i + 1, done); }
+}
+function hideApp() {
   try { var app = tizen.application.getCurrentApplication(); try { app.hide(); } catch (e) { app.exit(); } } catch (e) {}
+}
+function watchTv() {
+  log("άνοιγμα καναλιών…");
+  findTvApp(function (id) {
+    var ids = id ? [id].concat(TV_APPS) : TV_APPS.slice();
+    launchFrom(ids, 0, function (ok) {
+      if (ok) return log("");
+      // Δοκιμαστική φάση: δείχνουμε τις εφαρμογές της TV για να βρούμε τη σωστή.
+      try { tizen.application.getAppsInfo(function (l) { var a = []; for (var i = 0; i < l.length; i++) if (/tv|live|source|channel/i.test(l[i].id)) a.push(l[i].id); log("Live TV δεν άνοιξε. Εφαρμογές: " + a.join(", ")); }, function (e) { log("Live TV δεν άνοιξε (" + (e && e.message) + ")"); }); }
+      catch (e) { log("Live TV δεν άνοιξε: " + e.message); }
+    });
+  });
 }
 window.addEventListener("message", function (ev) {
   if ((ev.origin !== CLOUD && ev.origin !== LOCAL_SERVER) || !ev.data || typeof ev.data.hotel !== "string") return;

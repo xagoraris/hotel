@@ -172,6 +172,23 @@ function iconData(path, cb) {
   setTimeout(function () { fin(""); }, 3000);
   im.src = /^[a-z]+:/i.test(path) ? path : "file://" + path;
 }
+// Εικονίδια «πάνελ» της Samsung (αυτά που δείχνει το μενού της TV) — για εφαρμογές με γενικό εικονίδιο πακέτου.
+var PANEL_ID = { youtube: "111299001912", prime: "3201910019365", netflix: "3201907018807", disney: "3201901017640", spotify: "3201606009684" };
+var PANEL_NAMES = ["icon.png", "app_icon.png", "panel_icon.png", "icon_hd.png", "HD.png", "FHD.png", "icon_1.png", "icon.jpg", "default.png", "logo.png"];
+function panelIcon(k, cb) {
+  var id = PANEL_ID[k]; if (!id) return cb("");
+  var dir = "/opt/share/webappservice/apps_icon/all/" + id + "/";
+  var tryNames = function (names, i) {
+    if (i >= names.length) return cb("");
+    iconData(dir + names[i], function (d) { if (d) cb(d); else tryNames(names, i + 1); });
+  };
+  try {
+    tizen.filesystem.listDirectory(dir, function (files) {
+      var imgs = []; for (var i = 0; i < files.length; i++) if (/\.(png|jpe?g|webp)$/i.test(files[i])) imgs.push(files[i]);
+      tryNames(imgs.concat(PANEL_NAMES), 0);
+    }, function () { tryNames(PANEL_NAMES, 0); });
+  } catch (e) { tryNames(PANEL_NAMES, 0); }
+}
 function listApps() {
   var send = function (out) { try { f.contentWindow.postMessage({ hotelHost: "apps", list: out }, "*"); } catch (e) {} };
   try {
@@ -184,7 +201,13 @@ function listApps() {
       var n = found.length, out = [];
       if (!n) return send([]);
       for (var x = 0; x < found.length; x++) (function (a) {
-        iconData(a.icon, function (d) { out.push({ k: a.k, name: a.name, icon: d }); if (out.length === n) { out.sort(function (p, q) { return APP_ORDER.indexOf(p.k) - APP_ORDER.indexOf(q.k); }); send(out); } });
+        var push = function (d) { out.push({ k: a.k, name: a.name, icon: d }); if (out.length === n) { out.sort(function (p, q) { return APP_ORDER.indexOf(p.k) - APP_ORDER.indexOf(q.k); }); send(out); } };
+        // πρώτα το εικονίδιο του μενού της TV, αλλιώς του πακέτου (εκτός από το γενικό εικονίδιο του Tizen)
+        panelIcon(a.k, function (pd) {
+          if (pd) return push(pd);
+          if (!a.icon || /default|tizen[-_]?icon|\/res\/wgt\/icon/i.test(a.icon) || a.k === "youtube") return push("");
+          iconData(a.icon, push);
+        });
       })(found[x]);
     }, function () { send(null); });
   } catch (e) { send(null); }

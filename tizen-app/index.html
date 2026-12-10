@@ -2,17 +2,18 @@
 <html><head><meta charset="UTF-8"><title>Splendour</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#222221;color:#fff;font:28px sans-serif}
-#m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
+#m{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center}
+iframe{position:fixed;top:0;left:0;right:0;bottom:0;outline:none;width:100%;height:100%;border:0;background:#fff;display:none}
 </style>
-</head><body><div id="m">…</div><iframe id="f" allow="autoplay"></iframe>
+</head><body><div id="m">Splendour…</div><div id="dbg" style="position:fixed;left:20px;bottom:14px;font-size:18px;color:#8a8a80"></div><iframe id="f" allow="autoplay"></iframe>
 <script>
 // Η εφαρμογή «φιλοξενεί» την οθόνη δωματίου σε πλήρη οθόνη, χωρίς κέρσορα.
 // Πρώτα δοκιμάζει τον τοπικό server του ξενοδοχείου (δουλεύει και χωρίς internet), αλλιώς το cloud.
 var LOCAL_SERVER = "";   // π.χ. "http://10.11.0.20" — συμπληρώνεται κατά την εγκατάσταση του τοπικού server
 var CLOUD = "https://hotel-azure-nu.vercel.app";
 var f = document.getElementById("f"), m = document.getElementById("m");
-var site = null, fails = 0;
+var site = null, fails = 0, dbg = document.getElementById("dbg");
+function log(t){ try { dbg.textContent = t; } catch (e) {} }
 try { tizen.tvinputdevice.registerKeyBatch(["0","1","2","3","4","5","6","7","8","9"]); } catch (e) {}
 
 function ping(base, cb) {
@@ -25,8 +26,8 @@ function ping(base, cb) {
   } catch (e) { fin(false); }
 }
 function load(base) {
-  site = base; fails = 0;
-  f.onload = function () { f.style.display = "block"; m.style.display = "none"; try { f.focus(); f.contentWindow.focus(); } catch (e) {} };
+  site = base; fails = 0; log("φόρτωση " + base);
+  f.onload = function () { f.style.display = "block"; m.style.display = "none"; log(""); try { f.focus(); f.contentWindow.focus(); } catch (e) {} };
   f.src = base + "/tv.html?host=tizen";
 }
 function start() {
@@ -35,9 +36,10 @@ function start() {
   else tryCloud();
 }
 function tryCloud() {
+  log("έλεγχος σύνδεσης…");
   ping(CLOUD, function (ok) {
     if (ok) load(CLOUD);
-    else { m.textContent = "Σύνδεση στο δίκτυο… / Connecting…"; setTimeout(start, 5000); }
+    else { m.textContent = "Σύνδεση στο δίκτυο… / Connecting…"; log("χωρίς απάντηση από " + CLOUD); setTimeout(start, 5000); }
   });
 }
 // Αν πέσει ο server που χρησιμοποιούμε, περνάμε στον άλλο.

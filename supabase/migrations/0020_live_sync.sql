@@ -202,3 +202,6 @@ begin
   end loop;
   return n || jsonb_build_object('error_list', errs);
 end $$;
+
+-- Καθαρισμός παλιών αλλαγών συγχρονισμού κάθε νύχτα (όπως στη ζωντανή βάση).
+select cron.schedule('sync-prune', '17 4 * * *', $cron$ select public.sync_prune(); $cron$);

@@ -173,3 +173,10 @@ begin
   values (encode(extensions.digest(v_token, 'sha256'), 'hex'), v_res.id, v_room);
   return v_token;
 end $$;
+
+-- Υπηρεσία «Τραπέζι στο εστιατόριο» (κράτηση τραπεζιού από tablet / TV / κινητό).
+insert into public.services (kind, name_el, name_en, description_el, description_en, price_unit, max_persons, sort)
+select 'restaurant', 'Τραπέζι στο εστιατόριο', 'Table at the restaurant',
+  'Κλείστε τραπέζι στο εστιατόριο του ξενοδοχείου. Θα σας επιβεβαιώσουμε τη διαθεσιμότητα.',
+  'Book a table at the hotel restaurant. We will confirm availability.', 'on_request', 12, 10
+where not exists (select 1 from public.services where kind = 'restaurant');

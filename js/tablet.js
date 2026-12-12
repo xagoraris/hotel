@@ -444,7 +444,7 @@ function renderApps() {
     el_("Συνδεθείτε με τον δικό σας λογαριασμό και μην ξεχάσετε να αποσυνδεθείτε πριν την αναχώρηση.", "Sign in with your own account and please remember to sign out before you leave."),
     list.map(a => {
       const def = STREAM_APPS.find(x => x.k === a.k) || {};
-      return { icon: okIcon(a.icon) ? `<img class="tb-appic" src="${a.icon}" alt="">` : `<span class="tb-apptile">${esc(def.n || a.name)}</span>`, title: def.n || a.name, sub: el_("Άνοιγμα", "Open"),
+      return { icon: okIcon(a.icon) ? `<img class="tb-appic" src="${a.icon}" alt="">` : `<span class="tb-apptile"><span>${esc(def.n || a.name)}</span></span>`, title: def.n || a.name, sub: el_("Άνοιγμα", "Open"),
         img: CAT_IMG.tv, go: () => hostSend("app:" + a.k) };
     }));
   if (tvApps && !tvApps.length) $(".tb-list").insertAdjacentHTML("beforeend", `<div class="tb-note">${esc(el_("Δεν υπάρχουν εφαρμογές σε αυτή την τηλεόραση.", "No apps on this TV."))}</div>`);

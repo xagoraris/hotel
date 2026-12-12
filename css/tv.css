@@ -76,4 +76,5 @@ body.tv .tb-split-p { font-size: .85rem; margin-bottom: .4rem; }
 body.tv .tb-gallery .g { height: 270px; } /* παλιές TV: χωρίς aspect-ratio */
 .tb-li .ic .tb-appic { width: 1.9em; height: 1.9em; object-fit: contain; border-radius: .35em; display: block; }
 .tb-li .ic .tb-apptile { width: 1.9em; height: 1.9em; border-radius: .35em; display: flex; align-items: center; justify-content: center; text-align: center;
-  background: #2b2b2a; color: #fff; font-size: .32em; font-weight: 700; line-height: 1.1; padding: .2em; border: 1px solid rgba(255,255,255,.25); }
+  background: #2b2b2a; color: #fff; border: 1px solid rgba(255,255,255,.25); overflow: hidden; }
+.tb-li .ic .tb-apptile span { font-size: .3em; font-weight: 700; line-height: 1.1; padding: 0 .3em; word-break: break-word; }
